@@ -49,7 +49,7 @@ test('order status', async () => {
 test('sold out items never reach Stripe', async () => {
   const shop = listProducts(['salt', 'dry-heat:XS', 'preheat']); for (const p of Object.values(shop)) p.price = 10;
   for (const l of [{ id: 'salt' }, { id: 'dry-heat', size: 'XS' }, { id: 'preheat', size: 'M' }, { id: 'pizza-night' }]) {
-    const r = await run([{ id: '00', size: '', qty: 1 }, { size: '', ...l, qty: 1 }], { opt: { shop } });
+    const r = await run([{ id: 'pizza-flour', size: '', qty: 1 }, { size: '', ...l, qty: 1 }], { opt: { shop } });
     assert.equal(r.status, 409); assert.equal(r.body.error, 'sold_out'); assert.equal(r.sent, undefined);
   }
   assert.equal((await run([{ id: 'dry-heat', size: 'S', qty: 1 }], { opt: { shop, drop: () => 'live' } })).status, 200);

@@ -47,8 +47,8 @@ export function pages(url) {
   <div class="poster">${sun('hero-tall', 440, 286, 246)}${sun('hero-mid', 520, 206, 178)}${sun('hero-wide', 1156, 2, 206)}</div>
   <div class="cta"><p class="big">Flour, oil, sauce and salt for pizza at home. Ocean not included.</p><a class="btn main" href="${url('shop')}">Shop</a></div>
 </div></section>
-<section class="cream sec"><div class="wrap"><h2>Eight things.<br>All for pizza.</h2></div>
-  <ul class="grid">${packs.map(p => card(p)).join('')}</ul></section>
+<section class="cream sec"><div class="wrap"><h2>Nine things.<br>All for pizza.</h2></div>
+  <ul class="grid nine">${packs.map(p => card(p)).join('')}</ul></section>
 <section class="yellow sec bundle"><div class="wrap split">
   <div><h2>Pizza night.</h2><p class="big">One flour, one oil, one bad idea, one salt. Friends sold separately.</p>
     <ul class="plain">${bundle.items.map(i => `<li><a href="${url('product-' + i)}">${esc(by[i].name)}</a></li>`).join('')}</ul>
@@ -90,20 +90,20 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
   };
 
   const story = top('pacific', 'Our story: Phoenix to the Pacific', 'It starts at 110°. It ends at the water. There is pizza the whole way.', 'blue') + `
-<section class="cream sec"><div class="wrap split"><h2>One road.<br>Eight stops.</h2><p class="big">We come from Phoenix and Southern California. Drive from one to the other and you pass everything on our labels. Look for it in the letters.</p></div></section>
-<ol class="drive">${drive.map(i => by[i]).map(p => { const wd = { '00': [520, 472], salt: [382, 302] }[p.id] || (p.kind === 'flour' ? [518, 472] : [464, 410]); return `<li class="${p.theme}"><div class="wrap">
-  <img src="img/word-${p.id}-${wd[0]}.webp" width="${wd[0]}" height="${wd[1]}" loading="lazy" decoding="async" alt="${esc('Label art: ' + p.alt.split('. ')[1].split(', with')[0].replace(/^The giant/, 'the giant'))}.">
-  <div><h2>${esc(p.stop.place)}</h2><p class="big">${esc(p.stop.text)}</p><a class="btn main" href="${url('product-' + p.id)}">${esc(p.short || p.name)}</a></div></div></li>`; }).join('')}</ol>`;
+<section class="cream sec"><div class="wrap split"><h2>One road.<br>Nine stops.</h2><p class="big">We come from Phoenix and Southern California. Drive from one to the other and you pass everything on our labels. Look for it in the letters.</p></div></section>
+<ol class="drive">${drive.map(i => by[i]).map(p => `<li class="${p.stop.theme || p.theme}"><div class="wrap">
+  ${img(p)}
+  <div><h2>${esc(p.stop.place)}</h2><p class="big">${esc(p.stop.text)}</p><a class="btn main" href="${url('product-' + p.id)}">${esc(p.short || p.name)}</a></div></div></li>`).join('')}</ol>`;
 
   const spots = (list, what) => `<ul class="spots">${list.map(m => `<li><h3>${esc(m.region)}</h3><p class="big">${or(m.name, `add ${what} name`)}</p><p>${or(m.where, 'add address')}</p><p>${or(m.when, 'add days and hours')}</p></li>`).join('')}</ul>`;
   const find = top('markets', 'Find us: markets and stores', 'We will be the ones in the shade.', 'red') + `
-<img class="full" src="img/the-shop-900.webp" srcset="img/the-shop-900.webp 900w, img/the-shop-1800.webp 1800w" sizes="100vw" width="1800" height="906" alt="Illustration of a Dry Coast market stand. Someone in an “It’s a dry heat” shirt, seen from behind, reaches for a bag of 00 flour on shelves stocked with flour, oils, sauce, salt and shirts.">
+<img class="full" src="img/lineup-900.webp" srcset="img/lineup-900.webp 900w, img/lineup-1800.webp 1800w" sizes="100vw" width="1800" height="900" alt="Six Dry Coast products in a row: a blue bag of Pizza Flour, four square bottles marked OIL, ZEST, HOT and HERB, and a jar of Pizza Tomato Sauce.">
 <section class="cream sec"><div class="wrap split"><div><h2>Markets</h2>${spots(S.markets, 'market')}</div><div><h2>Stores</h2>${spots(S.stores, 'store')}</div></div></section>
 <section class="yellow sec"><div class="wrap split"><h2>Nowhere near you?</h2><div><p class="big">The internet has shade.</p><a class="btn main" href="${url('shop')}">Shop online</a></div></div></section>`;
 
   const faq = [
     ['Do I need a pizza oven?', 'No. A home electric oven works. Turn it all the way up, put a steel or stone inside, and give it 45 minutes.'],
-    ['Which flour should I get?', 'Thin and round: 00 Pizza. Tall and chewy: High-Protein Bread. No plan: All-Purpose.'],
+    ['Which flour should I get?', 'Thin and round: Pizza Flour. Tall and chewy: High-Protein Bread. No plan: All-Purpose.'],
     ['When do I add the finishing oil?', 'After the oven. That is the finishing part.'],
     ['Any allergens?', or(S.allergens, 'add allergen statement')],
     ['How do the shirts fit?', `Every shirt page has a size chart. ${todo('add fit notes')}`],
@@ -140,7 +140,7 @@ export const catalog = {
   drop: drop.items.length ? { opens: drop.opens && Date.parse(drop.opens), closes: drop.closes && Date.parse(drop.closes), ships: drop.printToOrder ? drop.ships || undefined : undefined } : null,
   open: !!(S.shippingRates?.length && S.shipCountries?.length), signup: S.signupUrl,
   items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, drop: sellable[p.id].drop || undefined, out: sellable[p.id].out || (sellable[p.id].outSizes?.length ? sellable[p.id].outSizes : undefined), img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
-    [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, out: sellable[bundle.id].out || undefined, img: 'img/00-880.webp' }]]),
+    [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, out: sellable[bundle.id].out || undefined, img: 'img/pizza-flour-880.webp' }]]),
 };
 
 export const shell = (url, key, page, extra = '') => `<a class="skip" href="#main" data-skip>Skip to content</a>

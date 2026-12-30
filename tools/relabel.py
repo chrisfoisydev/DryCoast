@@ -15,10 +15,6 @@ BANDS = ['#FDD00A', '#FFB02E', '#FF8F6B', '#FFA9B8']
 X, Y, W, H = 1570, 428, 518, 472          # label area on the product sheet
 HORIZON = 329
 TREES = [(52, .54), (296, 1), (456, .54)]  # x, scale: the label's own two tree sizes
-# (left, top, scale) of the product sheet laid over each all-purpose bag in the shop picture
-SHOP = [(69.33, 949.91, .1833), (2341.54, 343.88, .1833), (2449.67, 343.91, .1833), (2557.73, 343.86, .1833),
-        (2665.95, 343.87, .1833), (2544.22, 755.89, .1833), (2665.97, 755.88, .1833)]
-
 def shapes():
     rings = json.loads((R / 'tools/joshua-tree.json').read_text())
     trees = unary_union([affine_transform(Polygon(rings[0], rings[1:]), [k, 0, 0, k, x, HORIZON - .3 * k]) for x, k in TREES])
@@ -38,14 +34,6 @@ def art(k=6):
 
 def relabel_sheet(sheet):
     sheet = sheet.copy(); sheet.paste(art().resize((W, H), Image.BOX), (X, Y)); return sheet
-
-def relabel_shop(shop, sheet):
-    shop = shop.copy()
-    for l, t, k in SHOP:
-        r = [round(v) for v in (l + (X + 2) * k, t + (Y + 4) * k, l + (X + W - 2) * k, t + (Y + H - 4) * k)]
-        box = ((r[0] - l) / k, (r[1] - t) / k, (r[2] - l) / k, (r[3] - t) / k)
-        shop.paste(sheet.resize((r[2] - r[0], r[3] - r[1]), Image.BOX, box=box), r[:2])
-    return shop
 
 def write_svg():
     out = R / 'brand/label updates'; out.mkdir(exist_ok=True)

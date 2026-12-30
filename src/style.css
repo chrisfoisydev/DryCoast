@@ -95,7 +95,7 @@ header nav.open{display:grid}header nav a{font:italic 900 48px/1.2 Barlow,Arial,
 .meta p{line-height:1.7}.meta .btn{min-height:48px;padding:8px 18px;font-size:20px}
 @media(max-width:560px){.meta .btn{width:100%}.meta{min-height:140px}}
 @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}.three{grid-template-columns:repeat(3,1fr);max-width:1440px;margin-inline:auto}}
-@media(max-width:899px){.three{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.three .card{flex:0 0 62vw;scroll-snap-align:start}}
+@media(max-width:899px){.three{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.three .card{flex:0 0 62vw;scroll-snap-align:start}.nine .card:last-child{grid-column:span 2}.nine .card:last-child img{width:50%;margin-inline:auto}}
 .rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:clamp(28px,4vw,56px);outline-offset:-4px}
 .rail .card{flex:0 0 min(78vw,420px);scroll-snap-align:start}
 @media(min-width:1500px){.rail .card{flex:1}}
@@ -104,7 +104,7 @@ header nav.open{display:grid}header nav a{font:italic 900 48px/1.2 Barlow,Arial,
 .story>img,.full{width:100%}
 
 .promo{background:var(--orange)!important;--bg:var(--orange);--fg:var(--black);padding:20px 14px;gap:16px;justify-content:center;align-items:flex-start}.promo h2{font-size:clamp(40px,8vw,120px)}
-@media(min-width:900px){.promo{grid-column:span 3;padding:32px}.promo p{font-size:20px}}
+@media(min-width:900px){.promo{grid-column:span 2;padding:32px}.nine{grid-template-columns:repeat(3,1fr);max-width:1440px;margin-inline:auto}.promo p{font-size:20px}}
 
 .gone{gap:.3em}
 .gone,.gone:hover,.promo .gone{background:none!important;color:var(--fg)!important;border:3px dashed;cursor:default}
@@ -169,7 +169,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 8px
 
 /* The drive */
 .drive li .wrap{display:grid;gap:28px;padding-block:clamp(48px,7vw,96px);align-items:center}
-.drive img{width:min(100%,560px);aspect-ratio:520/472;object-fit:contain}
+.drive img{width:min(100%,460px)}
 .drive li div div>*+*{margin-top:20px}.drive h2{font-size:clamp(42px,6vw,88px)}
 @media(min-width:900px){.drive li .wrap{grid-template-columns:1fr 1fr}.drive li:nth-child(even) img{order:2;justify-self:end}}
 .spots li{padding:18px 0;border-bottom:3px solid}.spots p{margin-top:8px}

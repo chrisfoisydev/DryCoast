@@ -1,11 +1,12 @@
 """Crops the supplied artwork in brand/ into web sizes in src/img/.
 One label change: the all-purpose flour says ALL (see relabel.py). Otherwise only cropped, resized, and (flour bags) the neighbouring
 bag masked out with the sheet's own flat background colour.
-Run: python3 tools/images.py   (needs Pillow, fonttools, brotli, shapely)"""
+Run: python3 tools/images.py   (needs Pillow, fonttools, brotli, shapely, opencv-python-headless)"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageDraw
-from relabel import relabel_sheet, relabel_shop, write_svg
+from relabel import relabel_sheet, write_svg
+from cutouts import lineup, products
 R = Path(__file__).resolve().parent.parent
 B, OUT = R / 'brand', R / 'src/img'
 CREAM = (0xF6, 0xE4, 0xD6)
@@ -23,15 +24,8 @@ write_svg()
 FL = dict(lossless=True, quality=100)
 
 # id: (body left, body right, top, bottom) on the sheet
-packs = {
-    '00': (144, 735), 'bread': (824, 1415), 'all-purpose': (1504, 2095),
-    'olive-oil': (196, 687), 'desert-lemon': (876, 1367), 'desert-heat': (1556, 2047), 'coastal-herb': (2236, 2727),
-    'salt': (2956, 3585)}
-words = {'00': (208, 428, 728, 900), 'bread': (890, 428, 1408, 900), 'all-purpose': (1570, 428, 2088, 900),
-    'olive-oil': (212, 1506, 676, 1916), 'desert-lemon': (892, 1506, 1356, 1916), 'desert-heat': (1572, 1506, 2036, 1916),
-    'coastal-herb': (2252, 1506, 2716, 1916), 'salt': (3190, 1636, 3572, 1938)}
-suns = {'00': (617, 337), 'bread': (1297, 337), 'all-purpose': (1977, 337), 'olive-oil': (588, 1422), 'desert-lemon': (1268, 1422),
-    'desert-heat': (1949, 1422), 'coastal-herb': (2629, 1422), 'salt': (3076, 1843)}
+packs = {'bread': (824, 1415), 'all-purpose': (1504, 2095), 'salt': (2956, 3585)}
+
 
 for pid, (l, r) in packs.items():
     flour = r - l == 591
@@ -49,8 +43,6 @@ for pid, (l, r) in packs.items():
     if pid == 'salt': a = l - 20
     im.paste(src.crop((a, top, b, bot)), (a - x0, 1060 - (bot - top) - 10))
     save(im, pid, (880,), **FL)  # native size: flat art compresses best unscaled
-    w = sheet.crop(words[pid])
-    save(w, 'word-' + pid, (w.width,), **FL)
 
 def sun(im, cx, cy, rad, out, size):
     c = im.crop((cx - rad, cy - rad, cx + rad, cy + rad)).resize((size, size), L).convert('RGBA')
@@ -62,7 +54,10 @@ def sun(im, cx, cy, rad, out, size):
 poster = Image.open(B / '01 Phoenix to the Pacific.png').convert('RGB')
 sun(poster, 3432, 352, 231, 'sun-pizza', 462)
 save(poster.crop((0, 0, 3840, 2150)), 'pizza-poster', (960, 1920), quality=90)
-save(relabel_shop(Image.open(B / '04 The shop.png').convert('RGB'), sheet), 'the-shop', (900, 1800), quality=84)
+# the photographed products
+for pid, im in products().items():
+    save(im, pid, (880,), quality=88)
+save(lineup(), 'lineup', (900, 1800), quality=86)
 
 shirts = {'dry-heat': '06 Shirt - Its a dry heat', 'preheat': '07 Shirt - Preheat to Phoenix', '110-out': '08 Shirt - 110 out 900 in',
     'knead-water': '09 Shirt - Knead water', 'thin-crust': '10 Shirt - Thin crust thick skin'}
