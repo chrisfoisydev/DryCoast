@@ -72,9 +72,9 @@ header nav.open{display:grid}header nav a{font:italic 900 48px/1.2 Barlow,Arial,
 
 /* Hero */
 .hero .wrap{min-height:calc(100svh - 68px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding-block:12px 24px}
-.hero-wide,.hero-mid{display:none}
+.hero-wide,.hero-mid{display:none}.hero .wrap{max-width:min(2000px,185svh)}
 .hero-tall{max-height:calc(100svh - 280px);min-height:330px}
-.poster{overflow:visible}
+.poster{overflow:visible}.hero{overflow:hidden}.hill,.hill .r{fill:var(--red)}.cut{fill:var(--bg)}
 .cta{display:grid;gap:18px}.cta .big{font-size:clamp(20px,2.3vw,32px)}
 @media(min-aspect-ratio:1/2){.hero-tall{display:none}.hero-mid{display:block;max-height:calc(100svh - 256px)}}
 @media(min-aspect-ratio:1/1){.hero-mid{display:none}.hero-wide{display:block;max-height:calc(100svh - 220px)}.cta{grid-template-columns:1fr auto;align-items:center}.cta .btn{padding-inline:72px}}

@@ -3,7 +3,7 @@ Nothing is redrawn: products are cut out of the lineup pictures (cutouts.py), th
 Run: python3 tools/images.py   (needs Pillow, opencv-python-headless)"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 from cutouts import lineup, products
 R = Path(__file__).resolve().parent.parent
 B, OUT = R / 'brand', R / 'src/img'
@@ -17,15 +17,7 @@ def save(im, name, widths, **kw):
         r = im.resize((w, round(im.height * w / im.width)), L) if w != im.width else im
         JOBS.append(POOL.submit(r.save, OUT / f'{name}-{w}.webp', method=4, **kw))
 
-def sun(im, cx, cy, rad, out, size):
-    c = im.crop((cx - rad, cy - rad, cx + rad, cy + rad)).resize((size, size), L).convert('RGBA')
-    m = Image.new('L', (size * 4,) * 2)
-    ImageDraw.Draw(m).ellipse((8, 8, size * 4 - 9, size * 4 - 9), fill=255)
-    c.putalpha(m.resize((size, size), L))
-    c.save(OUT / f'{out}.webp', lossless=True, method=6)
-
 poster = Image.open(B / '01 Phoenix to the Pacific.png').convert('RGB')
-sun(poster, 3432, 352, 231, 'sun-pizza', 462)
 save(poster.crop((0, 0, 3840, 2150)), 'pizza-poster', (960, 1920), quality=90)
 # the photographed products
 for pid, im in products().items():

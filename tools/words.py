@@ -91,10 +91,6 @@ def svg(name, W, lines, horizon, depth, pad=6):
 
 if __name__ == '__main__':
     (R / 'src/words').mkdir(exist_ok=True)
-    # hero: three stacked lines on phones (mid = short screens), two on wide screens. The gap is for the pizza sun.
-    svg('hero-tall', 720, [('cond', 'PREHEAT', 14, 262, 692, 250), ('cond', 'TO', 14, 532, 214, 250), ('cond', 'PHOENIX.', 14, 832, 692, 280)], 832, 270)
-    svg('hero-mid', 720, [('cond', 'PREHEAT', 14, 188, 692, 178), ('cond', 'TO', 14, 384, 200, 178), ('cond', 'PHOENIX.', 14, 600, 692, 198)], 600, 190)
-    svg('hero-wide', 1400, [('barlow', 'PREHEAT TO', 20, 202, 1080, 190), ('barlow', 'PHOENIX.', 20, 452, 1360, 232)], 452, 180)
     for name, text, h, dep in [('shop', 'SHOP', 360, 170), ('pacific', 'PACIFIC', 270, 130), ('markets', 'MARKETS', 270, 130),
                                ('help', 'HELP', 380, 170), ('order', 'ORDER', 330, 160), ('canceled', 'CANCELED', 240, 120), ('ocean', 'OCEAN', 330, 200), ('lost', 'LOST', 380, 170)]:
         svg(name, 1000, [('cond', text, 14, h + 6, 972, h)], h + 6, dep)

@@ -17,7 +17,6 @@ const ships = () => `Printed after the drop closes. Ships ${or(drop.ships, 'add 
 const signup = id => `<form data-signup><label for="${id}">Email</label><div class="row"><input id="${id}" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><button class="btn main">Sign up</button></div>
   <p class="note" role="status" hidden></p></form>`;
 const word = n => readFileSync(new URL(`./words/${n}.svg`, import.meta.url), 'utf8');
-const sun = (n, x, y, w) => word(n).replace('</svg>', `<image href="img/sun-pizza.webp" x="${x}" y="${y}" width="${w}" height="${w}"/></svg>`);
 
 // Lemon-slice sun: flat shapes only
 const wedge = i => { const a = (i * 40 - 90 + 4) * Math.PI / 180, b = a + 32 * Math.PI / 180, m = (a + b) / 2, P = (r, t) => (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); return `M${P(6, m)}L${P(37, a)}A37 37 0 0 1 ${P(37, b)}Z`; };
@@ -44,7 +43,7 @@ export function pages(url) {
   const home = `
 <section class="hero blue"><div class="wrap">
   <h1 class="sr">Preheat to Phoenix.</h1>
-  <div class="poster">${sun('hero-tall', 440, 286, 246)}${sun('hero-mid', 520, 206, 178)}${sun('hero-wide', 1156, 2, 206)}</div>
+  <div class="poster" role="img" aria-label="Phoenix meets the Pacific: a saguaro and a red Camelback Mountain on the left, a palm tree in front of a giant pizza sun on the right, and the headline between them, all reflected in rippling water.">${word('hero-tall')}${word('hero-mid')}${word('hero-wide')}</div>
   <div class="cta"><p class="big">Flour, oil, sauce and salt for pizza at home. Ocean not included.</p><a class="btn main" href="${url('shop')}">Shop</a></div>
 </div></section>
 <section class="cream sec"><div class="wrap"><h2>Nine things.<br>All for pizza.</h2></div>
