@@ -133,9 +133,9 @@ export const packs = [
   },
 ];
 
-export const sizes = ['S', 'M', 'L', 'XL', 'XXL'];
+export const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 // Measurements in inches, e.g. S: { chest: 20, length: 28 }
-export const sizeChart = { S: null, M: null, L: null, XL: null, XXL: null };
+export const sizeChart = { XS: null, S: null, M: null, L: null, XL: null, XXL: null };
 
 export const shirts = [
   { id: 'dry-heat', photo: '#EBCFB7', theme: 's-black', name: 'It’s a dry heat', color: 'Black', line: 'The oven’s cord writes the last word.', art: 'an electric countertop oven whose power cord spells “heat”', pairs: ['desert-heat', 'coastal-herb', 'preheat'] },
