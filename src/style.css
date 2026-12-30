@@ -197,6 +197,6 @@ dialog::backdrop{background:rgb(28 26 24/.6)}
 .out{font:var(--label)}.qty button:disabled{opacity:.35;cursor:not-allowed}
 .lines .qty{border:2px solid}.rm{background:none;border:0;padding:12px 4px;text-decoration:underline;font-size:16px}
 .empty{margin-top:24px;display:grid;gap:20px;justify-items:start}
-.cart-end{padding-top:16px}.cart-end .btn{width:100%}.total{display:flex;justify-content:space-between;align-items:center;font:var(--label);font-size:26px;margin-bottom:14px}
+.cart-end{padding-top:16px}.cart-end .btn{width:100%}.split-note{margin-bottom:14px}.total{display:flex;justify-content:space-between;align-items:center;font:var(--label);font-size:26px;margin-bottom:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.views,.rail{scroll-behavior:smooth}}

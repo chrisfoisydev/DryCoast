@@ -33,7 +33,8 @@
           ...(it.drop && drop?.ships && !isOut(l) ? [el('p', { textContent: `Printed to order. Ships ${drop.ships}.` })] : []),
           el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), Object.assign(btn(1, '+', 'One more'), { disabled: !!isOut(l) })), rm)));
     }));
-    const live = cart.filter(l => !isOut(l)), unpriced = live.some(l => items[l.id].price == null);
+    const buyable = cart.filter(l => !isOut(l)); $('[data-split]').hidden = !(drop?.ships && buyable.some(l => items[l.id].drop) && buyable.some(l => !items[l.id].drop));
+    const live = buyable, unpriced = live.some(l => items[l.id].price == null);
     $('[data-total]').replaceChildren(unpriced ? todo('add prices') : money(live.reduce((a, l) => a + items[l.id].price * l.qty, 0)));
   }
   const save = () => { store.set('dc-cart', cart); draw(); };

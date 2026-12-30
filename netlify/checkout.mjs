@@ -14,7 +14,7 @@ export function readCart(items, shop = sellable) {
     const it = l && typeof l.id === 'string' && Object.hasOwn(shop, l.id) && shop[l.id];
     if (!it || !priced(it.price) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) return null;
     if (it.sizes ? !it.sizes.includes(l.size) : l.size) return null;
-    lines.push({ id: l.id, size: l.size || '', qty: l.qty, name: it.name + (l.size ? `, ${l.size}` : ''), note: it.note, amount: cents(it.price) });
+    lines.push({ id: l.id, size: l.size || '', qty: l.qty, name: it.name + (l.size ? `, ${l.size}` : ''), note: it.note, drop: !!it.drop, amount: cents(it.price) });
   }
   return lines;
 }
@@ -34,7 +34,7 @@ export function sessionParams(lines, origin, s = settings, dropped = false, ship
     })),
     shipping_address_collection: { allowed_countries: s.shipCountries },
     shipping_options: s.shippingRates.map(r => ({ shipping_rate_data: { type: 'fixed_amount', display_name: r.name, fixed_amount: { amount: cents(r.price), currency: 'usd' } } })),
-    ...(dropped && ships && { custom_text: { submit: { message: `Shirts are printed after the drop closes. They ship ${ships}.` } } }),
+    ...(dropped && ships && { custom_text: { submit: { message: `Shirts are printed after the drop closes. They ship ${ships}.${lines.some(l => !l.drop) ? ' Everything else ships right away, in its own box.' : ''}` } } }),
     payment_intent_data: { metadata: counts(lines) },
     ...(dropped && { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 }), // Stripe's minimum is 30 minutes
     ...(s.salesTax && { automatic_tax: { enabled: true } }),

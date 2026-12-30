@@ -36,6 +36,8 @@ Edit `drop` near the top of `src/data.mjs`: name, which shirts, when it opens an
 
 Print to order (`printToOrder: true`) also needs `closes` and `ships`; the build stops without them. The ship date shows on the shirt, in the cart, on Stripe's payment page and in the FAQ.
 
+Orders that mix shirts with anything else go out in two boxes: everything else right away, shirts once printed. The buyer pays shipping once, so price shipping with that in mind. In Stripe, those payments list both kinds of item; do not mark them done after the first box.
+
 When the drop closes:
 
 1. Wait 31 minutes, so anyone already paying can finish.

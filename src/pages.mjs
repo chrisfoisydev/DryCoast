@@ -107,7 +107,7 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
     ['When do I add the finishing oil?', 'After the oven. That is the finishing part.'],
     ['Any allergens?', or(S.allergens, 'add allergen statement')],
     ['How do the shirts fit?', `Every shirt page has a size chart. ${todo('add fit notes')}`],
-    ...(drop.items.length ? [['What’s a drop?', 'A short window to buy the shirts. It opens. It closes. Flour is always here.'], ...(drop.printToOrder ? [['When does my shirt ship?', `${ships()} We only print what people order.`]] : [])] : []),
+    ...(drop.items.length ? [['What’s a drop?', 'A short window to buy the shirts. It opens. It closes. Flour is always here.'], ...(drop.printToOrder ? [['When does my shirt ship?', `${ships()} We only print what people order.`], ['What if I order flour and a shirt?', 'Two boxes. The flour ships right away. The shirt ships when it’s printed. You pay shipping once.']] : [])] : []),
     ['Where do you ship?', or(S.shipsTo, 'add shipping regions')],
     ['Is the ocean included?', 'No.'],
   ];
@@ -153,6 +153,6 @@ export const shell = (url, key, page, extra = '') => `<a class="skip" href="#mai
 <div class="foot"><nav aria-label="Footer">${nav.map(([k, n]) => `<a href="${url(k)}">${n}</a>`).join('')}</nav><p>Phoenix to the Pacific.<br>${todo('add social links')}</p><button class="btn main" type="button" data-motion aria-pressed="false">Stop the ripples</button></div></div></footer>
 <dialog id="cart" aria-labelledby="cart-h"><div class="cart-in"><div class="cart-top"><h2 id="cart-h">Cart</h2><button class="hbtn" type="button" data-close>Close</button></div>
 <ul class="lines" data-lines></ul><div class="empty" data-empty><p class="big">Empty. Like the desert.</p><a class="btn dark" href="${url('shop')}" data-close>Shop</a></div>
-<div class="cart-end" data-end><p class="total"><span>Subtotal</span><span data-total></span></p><button class="btn dark" type="button" data-checkout>Check out</button><p class="note" role="status" data-checkout-note hidden></p></div></div></dialog>
+<div class="cart-end" data-end><p class="split-note" data-split hidden>Two boxes. Shirts ship when they’re printed. Everything else ships right away. You pay shipping once.</p><p class="total"><span>Subtotal</span><span data-total></span></p><button class="btn dark" type="button" data-checkout>Check out</button><p class="note" role="status" data-checkout-note hidden></p></div></div></dialog>
 <p class="sr" role="status" data-live></p>${extra}
 <script type="application/json" id="catalog">${JSON.stringify(catalog).replace(/</g, '\\u003c')}</script>`;

@@ -72,8 +72,9 @@ test('drop items only sell while it is open', async () => {
   const flour = await run([{ id: 'flour', qty: 1 }], { opt: { shop, drop: () => 'soon' } }); assert.equal(flour.status, 200); assert.equal(flour.sent.init.body.get('expires_at'), null);
 });
 test('print to order: sizes are counted and the ship date is on the payment page', () => {
-  const line = (id, size, qty) => ({ id, size, qty, name: id, amount: 100 }), lines = [line('tee', 'XS', 2), line('tee', 'S', 1), line('tee', 'XS', 1), line('flour', '', 1)];
+  const line = (id, size, qty) => ({ id, size, qty, name: id, amount: 100, drop: id === 'tee' }), lines = [line('tee', 'XS', 2), line('tee', 'S', 1), line('tee', 'XS', 1), line('flour', '', 1)];
   assert.deepEqual(counts(lines), { 'tee XS': '3', 'tee S': '1', flour: '1' });
-  assert.match(sessionParams(lines, 'https://x.test', s, true, 'in April').custom_text.submit.message, /ship in April/);
+  assert.match(sessionParams(lines, 'https://x.test', s, true, 'in April').custom_text.submit.message, /ship in April\. Everything else ships right away/);
+  assert.doesNotMatch(sessionParams(lines.slice(0, 3), 'https://x.test', s, true, 'in April').custom_text.submit.message, /Everything else/);
   assert.equal(sessionParams(lines, 'https://x.test', s, false, 'in April').custom_text, undefined);
 });
