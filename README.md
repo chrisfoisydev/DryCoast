@@ -66,6 +66,6 @@ Set `signupUrl` in `src/data.mjs` to a form endpoint that accepts a POST with `e
 - `src/` data, page templates, CSS, cart script, web images, fonts (Barlow, OFL)
 - `netlify/` the checkout function
 - `tools/images.py` crops `brand/` into `src/img/`
-- `tools/cutouts.py` cuts PIZZA, OIL, ZEST, HOT, HERB and SAUCE out of `brand/11 Product lineup.webp`, and SALT out of `brand/12 Product lineup with salt.webp`
-- `tools/relabel.py` sets ALL on the all-purpose label in place of the supplied DOUGH; the new label is `brand/label updates/All-purpose - ALL.svg`
+- `tools/cutouts.py` cuts PIZZA, OIL, ZEST, HOT, HERB and SAUCE out of `brand/11 Product lineup.webp`, SALT out of `brand/12 Product lineup with salt.webp`, BREAD and ALL out of `brand/13 Bread and all-purpose flour.webp`
+- `tools/relabel.py` draws the vector ALL label art: `brand/label updates/All-purpose - ALL.svg`
 - `tools/words.py` builds the rippled words from Barlow outlines

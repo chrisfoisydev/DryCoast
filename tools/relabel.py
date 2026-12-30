@@ -3,7 +3,6 @@ Same typeface, stretch, colours and horizon as the supplied label. The Joshua
 tree is traced from it (joshua-tree.json) and moved to suit three letters. brand/ originals stay untouched."""
 import json
 from pathlib import Path
-from PIL import Image, ImageDraw
 from shapely.geometry import Polygon
 from shapely.affinity import affine_transform
 from shapely.ops import unary_union
@@ -12,7 +11,7 @@ from words import outline, place, ripples, d
 R = Path(__file__).resolve().parent.parent
 RED, CREAM = '#D43714', '#F6E4D6'
 BANDS = ['#FDD00A', '#FFB02E', '#FF8F6B', '#FFA9B8']
-X, Y, W, H = 1570, 428, 518, 472          # label area on the product sheet
+W, H = 518, 472                           # label area on the supplied product sheet
 HORIZON = 329
 TREES = [(52, .54), (296, 1), (456, .54)]  # x, scale: the label's own two tree sizes
 def shapes():
@@ -21,21 +20,10 @@ def shapes():
     word = place('cond', 'ALL', 10, HORIZON, 488, 302.5).symmetric_difference(trees).buffer(-.05).buffer(.05)
     return [(word, CREAM), *zip(ripples(word, HORIZON, 115, 4), BANDS)]
 
-def art(k=6):
-    im = Image.new('RGB', (W * k, H * k), RED)
-    for g, colour in shapes():
-        m = Image.new('L', im.size); dr = ImageDraw.Draw(m)
-        for p in getattr(g, 'geoms', [g]):
-            if p.geom_type != 'Polygon': continue
-            dr.polygon([(x * k, y * k) for x, y in p.exterior.coords], fill=255)
-            for r in p.interiors: dr.polygon([(x * k, y * k) for x, y in r.coords], fill=0)
-        im.paste(colour, mask=m)
-    return im
-
-def relabel_sheet(sheet):
-    sheet = sheet.copy(); sheet.paste(art().resize((W, H), Image.BOX), (X, Y)); return sheet
-
 def write_svg():
     out = R / 'brand/label updates'; out.mkdir(exist_ok=True)
     (out / 'All-purpose - ALL.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><path fill="{RED}" d="M0 0H{W}V{H}H0z"/>'
         + ''.join(f'<path fill="{c}" fill-rule="evenodd" d="{d(g, .05)}"/>' for g, c in shapes()) + '</svg>')
+
+if __name__ == '__main__':
+    write_svg()

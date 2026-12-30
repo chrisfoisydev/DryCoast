@@ -1,11 +1,9 @@
 """Crops the supplied artwork in brand/ into web sizes in src/img/.
-One label change: the all-purpose flour says ALL (see relabel.py). Otherwise only cropped, resized, and (flour bags) the neighbouring
-bag masked out with the sheet's own flat background colour.
-Run: python3 tools/images.py   (needs Pillow, fonttools, brotli, shapely, opencv-python-headless)"""
+Nothing is redrawn: products are cut out of the lineup pictures (cutouts.py), the rest is cropped and resized.
+Run: python3 tools/images.py   (needs Pillow, opencv-python-headless)"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageDraw
-from relabel import relabel_sheet, write_svg
 from cutouts import lineup, products
 R = Path(__file__).resolve().parent.parent
 B, OUT = R / 'brand', R / 'src/img'
@@ -18,31 +16,6 @@ def save(im, name, widths, **kw):
     for w in widths:
         r = im.resize((w, round(im.height * w / im.width)), L) if w != im.width else im
         JOBS.append(POOL.submit(r.save, OUT / f'{name}-{w}.webp', method=4, **kw))
-
-sheet = relabel_sheet(Image.open(B / '02 All eight products.png').convert('RGB'))  # DOUGH -> ALL
-write_svg()
-FL = dict(lossless=True, quality=100)
-
-# id: (body left, body right, top, bottom) on the sheet
-packs = {'bread': (824, 1415), 'all-purpose': (1504, 2095)}
-
-
-for pid, (l, r) in packs.items():
-    flour = r - l == 591
-    top, bot = (80, 1092) if flour else (1125, 2152)
-    x0 = l - (400 - (r - l) // 2)
-    im = Image.new('RGB', (880, 1060), CREAM)
-    src = sheet.copy()
-    d = ImageDraw.Draw(src)
-    if flour:  # mask the neighbours
-        d.polygon([(r + 3, 0), (r + 200, 0), (r + 200, 1100), (r + 147, 1086), (r + 3, 1014)], fill=CREAM)
-        d.polygon([(l - 200, 0), (l - 2, 0), (l - 2, 1028), (l + 140, 1087), (l - 200, 1087)], fill=CREAM)
-    a, b = max(0, x0), min(sheet.width, x0 + 880)
-    if not flour and pid != 'salt':
-        a, b = l - 20, r + 160
-    if pid == 'salt': a = l - 20
-    im.paste(src.crop((a, top, b, bot)), (a - x0, 1060 - (bot - top) - 10))
-    save(im, pid, (880,), **FL)  # native size: flat art compresses best unscaled
 
 def sun(im, cx, cy, rad, out, size):
     c = im.crop((cx - rad, cy - rad, cx + rad, cy + rad)).resize((size, size), L).convert('RGBA')

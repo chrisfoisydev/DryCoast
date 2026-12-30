@@ -1,6 +1,7 @@
-"""Cuts the photographed products out of brand/11 Product lineup.webp, and the salt out of brand/12.
+"""Cuts the photographed products out of brand/11 Product lineup.webp, the salt out of brand/12 and the other two flours out of brand/13.
 The packaging is not redrawn: only the background is removed, and a flat shadow added
 to match the other product pictures. Run by images.py. Needs opencv-python-headless and numpy."""
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 import cv2
@@ -8,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 BRAND = Path(__file__).resolve().parent.parent / 'brand'
-SRC, SALT = BRAND / '11 Product lineup.webp', BRAND / '12 Product lineup with salt.webp'
+SRC, SALT, FLOUR = BRAND / '11 Product lineup.webp', BRAND / '12 Product lineup with salt.webp', BRAND / '13 Bread and all-purpose flour.webp'
 CREAM, SHADE = (246, 228, 214), (221, 185, 152)
 # rough outlines (x, y) on the lineup picture; GrabCut finds the true edge within a few pixels of them
 LINES = {
@@ -21,9 +22,15 @@ def bottle(l, r, t, b, cap):  # body left, body right, cap top, base, cap left
 LINES |= {'olive-oil': bottle(504, 710, 90, 794, 553), 'desert-lemon': bottle(731, 935, 90, 790, 779),
           'desert-heat': bottle(952, 1159, 90, 787, 1001), 'coastal-herb': bottle(1176, 1381, 90, 783, 1226)}
 LINES['sauce'] = [(1412, 332), (1430, 327), (1655, 327), (1673, 332), (1674, 374), (1665, 380), (1664, 393), (1680, 412), (1681, 730), (1670, 755), (1640, 762), (1440, 762), (1412, 752), (1403, 735), (1402, 410), (1420, 392), (1418, 380), (1411, 375)]
+LINES |= {
+    'bread': [(250, 99), (254, 97), (426, 101), (431, 91), (518, 91), (521, 101), (707, 102), (712, 163), (707, 167), (716, 220), (725, 280), (724, 855), (264, 861), (212, 839), (214, 280), (244, 168), (238, 166)],
+    'all-purpose': [(856, 104), (859, 101), (1043, 104), (1046, 96), (1132, 97), (1135, 107), (1318, 108), (1325, 168), (1318, 171), (1328, 220), (1338, 280), (1340, 850), (871, 854), (820, 836), (820, 420), (826, 280), (850, 171), (847, 168)],
+}
 # measured bottom edges, left to right: shadow and glass fool GrabCut there
 BASES = {
     'pizza-flour': [(63.5, 730), (64, 736.5), (139.6, 754.8), (495.5, 736), (496, 730)],
+    'bread': [(212, 828), (212, 839), (263.5, 860.6), (722.4, 855.4), (723, 828)],
+    'all-purpose': [(820.6, 826), (821, 836), (871.5, 854), (1340, 849.6), (1339.6, 826)],
     'olive-oil': [(505.4, 760), (519.7, 786), (547, 793), (693, 789), (709.6, 760)],
     'desert-lemon': [(730.8, 757), (748, 782), (780, 788.6), (915, 785.6), (933.4, 757)],
     'desert-heat': [(953, 757), (969, 780), (997.4, 786.6), (1143.4, 782.8), (1159, 757)],
@@ -36,7 +43,8 @@ LINES['salt'] = [(1510 + x / 5, 395 + y / 5) for x, y in [
     (1283, 372), (1255, 384), (1256, 420), (1272, 436), (1305, 452), (1325, 476), (1332, 510), (1333, 574), (1341, 578), (1344, 1465), (1338, 1476), (1332, 1540), (1318, 1582), (1290, 1608),
     (1220, 1626), (1080, 1640), (900, 1648), (700, 1650), (500, 1646), (330, 1636), (200, 1618), (130, 1596), (100, 1566), (87, 1520), (84, 1466), (76, 1456), (75, 578), (80, 572),
     (80, 500), (92, 470), (120, 448), (150, 432), (154, 418), (153, 384), (122, 374), (118, 346), (94, 338), (83, 326)]]
-SCALE = {'sauce': 1.5, 'salt': 1.68}      # the salt picture is 1.12 times smaller
+ORDER = ['pizza-flour', 'bread', 'all-purpose', 'olive-oil', 'desert-lemon', 'desert-heat', 'coastal-herb', 'sauce', 'salt']
+SCALE = {'bread': 1.2, 'all-purpose': 1.2, 'sauce': 1.5, 'salt': 1.68}      # the salt picture is 1.12 times smaller
 K = 4
 
 def cut(im, pts, base, pad=14):
@@ -64,7 +72,7 @@ def cut(im, pts, base, pad=14):
 
 @cache
 def piece(pid):
-    im = Image.open(SALT if pid == 'salt' else SRC).convert('RGB')
+    im = Image.open({'salt': SALT, 'bread': FLOUR, 'all-purpose': FLOUR}.get(pid, SRC)).convert('RGB')
     c = cut(im, LINES[pid], BASES.get(pid))
     return c.crop(c.getchannel('A').getbbox())
 
@@ -80,18 +88,19 @@ def product(pid, w=880, h=1060):
     return out
 
 def products():
+    with ThreadPoolExecutor(4) as pool: list(pool.map(piece, LINES))  # the slow part
     return {pid: product(pid) for pid in LINES}
 
-def lineup(w=1800, h=900):
+def lineup(w=1800, h=680):
     """All of them in the picture's own order and sizes, on flat colour."""
-    floor = 700
+    floor = 500
     out = Image.new('RGB', (w * 2, h * 2), (191, 216, 242)); d = ImageDraw.Draw(out)
     d.rectangle((0, floor * 2, w * 2, h * 2), fill=(235, 207, 183))
     cuts = []
-    for pid in LINES:
-        s = .86 * (1.12 if pid == 'salt' else 1); c = piece(pid)
+    for pid in ORDER:
+        s = .565 * SCALE.get(pid, 1.36) / (1.5 if pid == 'sauce' else 1.5 if pid == 'salt' else 1.36); c = piece(pid)
         cuts.append(c.resize((round(c.width * s / K), round(c.height * s / K)), Image.LANCZOS))
-    gap = 20; x = (w - sum(c.width for c in cuts) - gap * (len(cuts) - 1)) // 2; base = 800; at = []
+    gap = 14; x = (w - sum(c.width for c in cuts) - gap * (len(cuts) - 1)) // 2; base = 580; at = []
     for c in cuts:
         l, r, b = x * 2, (x + c.width) * 2, base * 2
         d.polygon([(l + 30, b - 12), (l + 130, b + 64), (r + 130, b + 64), (r - 8, b - 60)], fill=SHADE)
