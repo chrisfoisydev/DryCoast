@@ -50,7 +50,7 @@ export function pages(url) {
 <section class="cream sec"><div class="wrap"><h2>Nine things.<br>All for pizza.</h2></div>
   <ul class="grid nine">${packs.map(p => card(p)).join('')}</ul></section>
 <section class="yellow sec bundle"><div class="wrap split">
-  <div><h2>Pizza night.</h2><p class="big">One flour, one oil, one bad idea, one salt. Friends sold separately.</p>
+  <div><h2>Pizza night.</h2><p class="big">One flour, one sauce, one oil, one bad idea, one salt. Friends sold separately.</p>
     <ul class="plain">${bundle.items.map(i => `<li><a href="${url('product-' + i)}">${esc(by[i].name)}</a></li>`).join('')}</ul>
     <p class="price">${price(S.bundlePrice)}</p>
     ${sellable[bundle.id].out ? gone() : `<button class="btn main" type="button" data-add="${bundle.id}">Add the bundle</button>`}</div>

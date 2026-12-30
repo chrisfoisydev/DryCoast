@@ -200,3 +200,6 @@ dialog::backdrop{background:rgb(28 26 24/.6)}
 .cart-end{padding-top:16px}.cart-end .btn{width:100%}.split-note{margin-bottom:14px}.total{display:flex;justify-content:space-between;align-items:center;font:var(--label);font-size:26px;margin-bottom:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.views,.rail{scroll-behavior:smooth}}
+
+/* five in the bundle: two on top, three below */
+.four{grid-template-columns:repeat(6,1fr)}.four img{grid-column:span 2}.four img:nth-child(-n+2){grid-column:span 3}

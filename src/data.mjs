@@ -49,7 +49,7 @@ export const settings = {
 };
 
 export const bundle = {
-  id: 'pizza-night', name: 'Pizza night', items: ['pizza-flour', 'olive-oil', 'desert-heat', 'salt'],
+  id: 'pizza-night', name: 'Pizza night', items: ['pizza-flour', 'sauce', 'olive-oil', 'desert-heat', 'salt'],
 };
 
 // theme = page colour, matched to the package

@@ -54,7 +54,7 @@ Edit `soldOut` at the top of `src/data.mjs`, then push. Netlify redeploys the si
 export const soldOut = ['salt', 'dry-heat:XS'];
 ```
 
-The item stays visible but can't be added or bought, even from a cart filled earlier. The bundle stops when any of its four items is out. A misspelled entry stops the build. This is a manual switch, not a count.
+The item stays visible but can't be added or bought, even from a cart filled earlier. The bundle stops when any of its five items is out. A misspelled entry stops the build. This is a manual switch, not a count.
 
 ## Email signup
 
