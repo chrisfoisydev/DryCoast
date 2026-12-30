@@ -42,6 +42,11 @@ export function encode(value, key = '', out = new URLSearchParams()) {
   return out;
 }
 
+export const soldOutIn = (items, shop = sellable) => Array.isArray(items) && items.some(l => {
+  const it = l && typeof l.id === 'string' && Object.hasOwn(shop, l.id) && shop[l.id];
+  return it && (it.out || it.outSizes?.includes(l.size));
+});
+
 export async function checkout(request, { key, s = settings, shop = sellable, fetch = globalThis.fetch } = {}) {
   const { origin, searchParams } = new URL(request.url);
   if (!key) return json({ error: 'not_configured' }, 503);
@@ -61,6 +66,7 @@ export async function checkout(request, { key, s = settings, shop = sellable, fe
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
     if (!s.shippingRates?.length || !s.shipCountries?.length) return json({ error: 'closed' }, 503);
     const body = await request.json().catch(() => null);
+    if (soldOutIn(body?.items, shop)) return json({ error: 'sold_out' }, 409);
     const lines = readCart(body?.items, shop);
     if (!lines) return json({ error: 'bad_cart' }, 400);
     const o = await stripe(API, { method: 'POST', body: encode(sessionParams(lines, origin, s)) });

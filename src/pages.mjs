@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive } from './data.mjs';
+import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive, sellable } from './data.mjs';
 
 export const all = [...packs, ...shirts];
 const by = Object.fromEntries(all.map(p => [p.id, p]));
@@ -8,6 +8,7 @@ const todo = t => `<span class="todo">[${t}]</span>`;
 const or = (v, t) => v == null ? todo(t) : esc(v);
 const price = v => v == null ? todo('add price') : `$${v.toFixed(2)}`;
 const sizeOf = p => p.kind === 'shirts' ? sizes[0] + ' to ' + sizes.at(-1) : or(p.size, p.sizeLabel);
+const gone = () => `<p class="btn gone">Sold out</p>`;
 const word = n => readFileSync(new URL(`./words/${n}.svg`, import.meta.url), 'utf8');
 const sun = (n, x, y, w) => word(n).replace('</svg>', `<image href="img/sun-pizza.webp" x="${x}" y="${y}" width="${w}" height="${w}"/></svg>`);
 
@@ -29,7 +30,7 @@ export function pages(url) {
   const card = (p, h = 3) => `<li class="card ${p.theme}" data-kind="${p.kind}">
   <a href="${url('product-' + p.id)}" class="pic"${p.photo ? ` style="background:${p.photo}"` : ''}>${img(p)}</a>
   <div class="cap"><h${h}><a href="${url('product-' + p.id)}">${esc(p.short || p.name)}</a></h${h}></div>
-  <div class="meta"><p>${sizeOf(p)}<br>${price(p.price)}</p>${p.kind === 'shirts'
+  <div class="meta"><p>${sizeOf(p)}<br>${price(p.price)}</p>${sellable[p.id].out ? gone() : p.kind === 'shirts'
     ? `<a class="btn dark" href="${url('product-' + p.id)}">Pick a size<span class="sr"> for ${esc(p.name)}</span></a>`
     : `<button class="btn dark" type="button" data-add="${p.id}">Add<span class="sr"> ${esc(p.name)} to cart</span></button>`}</div></li>`;
 
@@ -45,7 +46,7 @@ export function pages(url) {
   <div><h2>Pizza night.</h2><p class="big">One flour, one oil, one bad idea, one salt. Friends sold separately.</p>
     <ul class="plain">${bundle.items.map(i => `<li><a href="${url('product-' + i)}">${esc(by[i].name)}</a></li>`).join('')}</ul>
     <p class="price">${price(S.bundlePrice)}</p>
-    <button class="btn main" type="button" data-add="${bundle.id}">Add the bundle</button></div>
+    ${sellable[bundle.id].out ? gone() : `<button class="btn main" type="button" data-add="${bundle.id}">Add the bundle</button>`}</div>
   <div class="four">${bundle.items.map(i => img(by[i])).join('')}</div>
 </div></section>
 <section class="orange sec"><div class="wrap"><h2>Thin crust.<br>Thick skin.</h2><p class="big">Five shirts. Logo on the front. The good part is on the back.</p></div>
@@ -59,12 +60,12 @@ export function pages(url) {
 
   const shop = top('shop', 'Shop', 'Flour, oil, sauce, salt. Shirts for the spills.', 'yellow') + `
 <section class="cream sec"><div class="wrap filters" role="group" aria-label="Filter products">${kinds.map(([k, n], i) => `<button type="button" class="tab" data-filter="${k}" aria-pressed="${!i}">${n.replace('&', '&amp;')}</button>`).join('')}</div>
-<p class="sr" role="status" data-count></p><ul class="grid" data-list>${all.map(p => card(p, 2)).join('')}<li class="card promo" data-kind="bundle"><h2>Pizza night.</h2><p>${bundle.items.map(i => esc(by[i].short || by[i].name)).join(', ')}.<br>${price(S.bundlePrice)}</p><button class="btn dark" type="button" data-add="${bundle.id}">Add the bundle</button></li></ul></section>`;
+<p class="sr" role="status" data-count></p><ul class="grid" data-list>${all.map(p => card(p, 2)).join('')}<li class="card promo" data-kind="bundle"><h2>Pizza night.</h2><p>${bundle.items.map(i => esc(by[i].short || by[i].name)).join(', ')}.<br>${price(S.bundlePrice)}</p>${sellable[bundle.id].out ? gone() : `<button class="btn dark" type="button" data-add="${bundle.id}">Add the bundle</button>`}</li></ul></section>`;
 
   const buy = p => `<form class="buy" data-buy="${p.id}">
-  ${p.kind === 'shirts' ? `<fieldset class="sizes"><legend>Size</legend><div>${sizes.map(s => `<label><input type="radio" name="size" value="${s}"><span>${s}</span></label>`).join('')}</div><p class="note" id="size-note" role="alert" hidden>Pick a size first.</p></fieldset>` : ''}
-  <div class="bar"><div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
-  <button class="btn main">Add to cart</button></div></form>`;
+  ${p.kind === 'shirts' ? `<fieldset class="sizes"><legend>Size</legend><div>${sizes.map(s => `<label><input type="radio" name="size" value="${s}"${sellable[p.id].outSizes.includes(s) ? ' disabled' : ''}><span>${s}${sellable[p.id].outSizes.includes(s) ? '<b class="sr">, sold out</b>' : ''}</span></label>`).join('')}</div><p class="note" id="size-note" role="alert" hidden>Pick a size first.</p></fieldset>` : ''}
+  <div class="bar">${sellable[p.id].out ? gone() : `<div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
+  <button class="btn main">Add to cart</button>`}</div>${sellable[p.id].outSizes?.length && !sellable[p.id].out ? '<p class="big">Crossed out means sold out.</p>' : ''}</form>`;
 
   const product = p => {
     const shirt = p.kind === 'shirts';
@@ -131,8 +132,8 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 const nav = [['shop', 'Shop'], ['story', 'Our story'], ['find', 'Find us'], ['help', 'Help']];
 export const catalog = {
   open: !!(S.shippingRates?.length && S.shipCountries?.length), signup: S.signupUrl,
-  items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
-    [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, img: 'img/00-880.webp' }]]),
+  items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, out: sellable[p.id].out || (sellable[p.id].outSizes?.length ? sellable[p.id].outSizes : undefined), img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
+    [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, out: sellable[bundle.id].out || undefined, img: 'img/00-880.webp' }]]),
 };
 
 export const shell = (url, key, page, extra = '') => `<a class="skip" href="#main" data-skip>Skip to content</a>

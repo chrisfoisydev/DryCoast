@@ -15,6 +15,7 @@
   const todo = t => el('span', { className: 'todo', textContent: `[${t}]` });
   const money = n => `$${n.toFixed(2)}`;
   const dlg = $('#cart');
+  const isOut = l => { const o = items[l.id].out; return o === true || (Array.isArray(o) && o.includes(l.size)); };
 
   function draw() {
     const n = cart.reduce((a, l) => a + l.qty, 0);
@@ -26,14 +27,15 @@
       const btn = (d, t, a) => { const b = el('button', { type: 'button', textContent: t }); b.dataset.line = i; b.dataset.by = d; b.setAttribute('aria-label', `${a} ${name}`); return b; };
       const rm = btn('x', 'Remove', 'Remove'); rm.className = 'rm';
       return el('li', {}, el('img', { src: it.img, alt: '', width: 84 }),
-        el('div', {}, el('h3', { textContent: name }), el('p', {}, it.price == null ? todo('add price') : money(it.price * l.qty)),
-          el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), btn(1, '+', 'One more')), rm)));
+        el('div', {}, el('h3', { textContent: name }), el('p', {}, isOut(l) ? el('strong', { className: 'out', textContent: 'Sold out' }) : it.price == null ? todo('add price') : money(it.price * l.qty)),
+          el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), Object.assign(btn(1, '+', 'One more'), { disabled: isOut(l) })), rm)));
     }));
-    const unpriced = cart.some(l => items[l.id].price == null);
-    $('[data-total]').replaceChildren(unpriced ? todo('add prices') : money(cart.reduce((a, l) => a + items[l.id].price * l.qty, 0)));
+    const live = cart.filter(l => !isOut(l)), unpriced = live.some(l => items[l.id].price == null);
+    $('[data-total]').replaceChildren(unpriced ? todo('add prices') : money(live.reduce((a, l) => a + items[l.id].price * l.qty, 0)));
   }
   const save = () => { store.set('dc-cart', cart); draw(); };
   function add(id, size, qty) {
+    if (isOut({ id, size })) return;
     const hit = cart.find(l => l.id === id && l.size === size);
     if (hit) hit.qty = clamp(hit.qty + qty); else cart.push({ id, size, qty });
     save(); say(`${items[id].name} added to cart.`); if (!dlg.open) dlg.showModal();
@@ -65,7 +67,7 @@
     e.preventDefault(); const f = e.target;
     if (f.dataset.buy) {
       const need = items[f.dataset.buy].shirt, size = f.elements.size?.value || '';
-      if (need && !size) { $('#size-note').hidden = false; $('.sizes input').focus(); $('.sizes').scrollIntoView({ block: 'center' }); return; }
+      if (need && !size) { $('#size-note').hidden = false; $('.sizes input:enabled').focus(); $('.sizes').scrollIntoView({ block: 'center' }); return; }
       add(f.dataset.buy, size, clamp(f.elements.qty.value));
     } else if ('signup' in f.dataset) {
       const n = $('.note', f); let msg = 'Signup isn’t connected yet. Nothing was sent.';
@@ -82,11 +84,13 @@
   /* ---- Checkout: the server sets prices and answers with a Stripe page ---- */
   async function checkout(btn) {
     const tell = m => { const n = $('[data-checkout-note]'); n.textContent = m; n.hidden = false; };
+    if (cart.some(isOut)) return tell('Something sold out. Remove it, then check out.');
     if (!open || cart.some(l => items[l.id].price == null)) return tell('Checkout isn’t open yet. Nothing was charged.');
     btn.disabled = true; btn.textContent = 'One second';
     try {
       const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart }) });
-      const { url } = await r.json();
+      const { url, error } = await r.json();
+      if (error === 'sold_out') { tell('Something just sold out. Reload the page to see what. Nothing was charged.'); btn.disabled = false; btn.textContent = 'Check out'; return; }
       if (!r.ok || !url) throw 0;
       location.assign(url);
     } catch { tell('Checkout didn’t answer. Nothing was charged. Try again.'); btn.disabled = false; btn.textContent = 'Check out'; }

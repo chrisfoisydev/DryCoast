@@ -2,7 +2,10 @@
 // node build.mjs --preview  -> preview/  every page in one HTML file, routed by #hash
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pages, shell, esc } from './src/pages.mjs';
-import { settings } from './src/data.mjs';
+import { settings, badSoldOut } from './src/data.mjs';
+
+const bad = badSoldOut();
+if (bad.length) { console.error(`soldOut in src/data.mjs has entries that match nothing: ${bad.join(', ')}`); process.exit(1); }
 
 const preview = process.argv.includes('--preview');
 const out = new URL(preview ? './preview/' : './dist/', import.meta.url);

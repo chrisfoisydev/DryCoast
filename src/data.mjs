@@ -1,6 +1,13 @@
 // Everything you need to fill in lives here.
 // `null` shows a marked placeholder on the site, like [add price]. Replace it with a real value.
 
+// SOLD OUT. Add an item to stop selling it, remove it to start again. Then deploy.
+//   'salt'          a product            'dry-heat'     a shirt, every size
+//   'dry-heat:XS'   one shirt size       'pizza-night'  the bundle (also stops by itself when any of its items is out)
+// Ids: 00, bread, all-purpose, olive-oil, desert-lemon, desert-heat, coastal-herb, salt,
+//      dry-heat, preheat, 110-out, knead-water, thin-crust
+export const soldOut = [];
+
 export const settings = {
   siteUrl: null,          // 'https://…' turns on share images
   signupUrl: null,        // form endpoint from your email provider; receives a POST with "email"
@@ -152,8 +159,13 @@ export const kinds = [['all', 'All'], ['flour', 'Flour'], ['oils', 'Oils & sauce
 export const drive = ['bread', 'desert-heat', '00', 'all-purpose', 'desert-lemon', 'coastal-herb', 'olive-oil', 'salt'];
 
 // What checkout may sell, and for how much. The server reads this too, so prices never come from the browser.
-export const sellable = Object.fromEntries([
-  ...packs.map(p => [p.id, { name: p.name, price: p.price }]),
-  ...shirts.map(p => [p.id, { name: p.name + ' T-shirt', price: p.price, sizes }]),
-  [bundle.id, { name: bundle.name + ' bundle', price: settings.bundlePrice, note: bundle.items.map(i => packs.find(p => p.id === i).name).join(', ') }],
+export const listProducts = (out = soldOut) => Object.fromEntries([
+  ...packs.map(p => [p.id, { name: p.name, price: p.price, out: out.includes(p.id) }]),
+  ...shirts.map(p => [p.id, { name: p.name + ' T-shirt', price: p.price, sizes, out: out.includes(p.id) || sizes.every(z => out.includes(`${p.id}:${z}`)), outSizes: sizes.filter(z => out.includes(p.id) || out.includes(`${p.id}:${z}`)) }]),
+  [bundle.id, { name: bundle.name + ' bundle', price: settings.bundlePrice, out: [bundle.id, ...bundle.items].some(i => out.includes(i)), note: bundle.items.map(i => packs.find(p => p.id === i).name).join(', ') }],
 ]);
+
+export const sellable = listProducts();
+
+// A typo here would quietly keep selling something you don't have, so it stops the build instead.
+export const badSoldOut = (out = soldOut) => out.filter(k => { const [id, z, more] = String(k).split(':'), it = Object.hasOwn(sellable, id) && sellable[id]; return !it || more !== undefined || (z !== undefined && !it.sizes?.includes(z)); });

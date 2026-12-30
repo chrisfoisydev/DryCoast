@@ -24,11 +24,21 @@ Everything missing is `null` in `src/data.mjs` and shows on the site as a dashed
 
 Orders, addresses and refunds live in the Stripe dashboard. Turn on customer receipt emails there. Set `salesTax: true` only after setting up Stripe Tax.
 
-The server prices every cart from `src/data.mjs`; the browser only sends item, size and quantity. The logic is in `netlify/checkout.mjs` and uses standard web requests, so it can move to another host. Stock is not tracked.
+The server prices every cart from `src/data.mjs`; the browser only sends item, size and quantity. The logic is in `netlify/checkout.mjs` and uses standard web requests, so it can move to another host. Stock is not counted; see the sold-out switch below.
 
 ```bash
 node --test test/*.test.mjs
 ```
+
+## Mark something sold out
+
+Edit `soldOut` at the top of `src/data.mjs`, then push. Netlify redeploys the site and the checkout together.
+
+```js
+export const soldOut = ['salt', 'dry-heat:XS'];
+```
+
+The item stays visible but can't be added or bought, even from a cart filled earlier. The bundle stops when any of its four items is out. A misspelled entry stops the build. This is a manual switch, not a count.
 
 ## Email signup
 

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkout } from '../netlify/checkout.mjs';
+import { badSoldOut, listProducts } from '../src/data.mjs';
 
 const shop = { flour: { name: 'Flour', price: 12.1 }, tee: { name: 'Tee', price: 30, sizes: ['XS', 'S'] }, blank: { name: 'No price', price: null } };
 const s = { shippingRates: [{ name: 'Standard', price: 5 }], shipCountries: ['US'], salesTax: false };
@@ -44,4 +45,16 @@ test('order status', async () => {
   assert.deepEqual(await get('cs_test_a1', { status: 'open', payment_status: 'unpaid' }), [200, 'open']);
   assert.deepEqual(await get('cs_test_a1', { status: 'complete', payment_status: 'something_new' }), [200, 'processing']);
   assert.equal((await get('../customers', {}))[0], 400);
+});
+test('sold out items never reach Stripe', async () => {
+  const shop = listProducts(['salt', 'dry-heat:XS', 'preheat']); for (const p of Object.values(shop)) p.price = 10;
+  for (const l of [{ id: 'salt' }, { id: 'dry-heat', size: 'XS' }, { id: 'preheat', size: 'M' }, { id: 'pizza-night' }]) {
+    const r = await run([{ id: '00', size: '', qty: 1 }, { size: '', ...l, qty: 1 }], { opt: { shop } });
+    assert.equal(r.status, 409); assert.equal(r.body.error, 'sold_out'); assert.equal(r.sent, undefined);
+  }
+  assert.equal((await run([{ id: 'dry-heat', size: 'S', qty: 1 }], { opt: { shop } })).status, 200);
+});
+test('every size out means the shirt is out; typos are caught', () => {
+  assert.equal(listProducts(['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(z => `preheat:${z}`)).preheat.out, true);
+  assert.deepEqual(badSoldOut(['salt', 'preheat:XS', 'pizza-night', 'slat', 'salt:M', 'preheat:XXXL']), ['slat', 'salt:M', 'preheat:XXXL']);
 });
