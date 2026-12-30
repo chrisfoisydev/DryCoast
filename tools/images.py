@@ -24,7 +24,7 @@ write_svg()
 FL = dict(lossless=True, quality=100)
 
 # id: (body left, body right, top, bottom) on the sheet
-packs = {'bread': (824, 1415), 'all-purpose': (1504, 2095), 'salt': (2956, 3585)}
+packs = {'bread': (824, 1415), 'all-purpose': (1504, 2095)}
 
 
 for pid, (l, r) in packs.items():

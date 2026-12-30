@@ -1,12 +1,14 @@
-"""Cuts the six photographed products out of brand/11 Product lineup.webp.
+"""Cuts the photographed products out of brand/11 Product lineup.webp, and the salt out of brand/12.
 The packaging is not redrawn: only the background is removed, and a flat shadow added
 to match the other product pictures. Run by images.py. Needs opencv-python-headless and numpy."""
+from functools import cache
 from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-SRC = Path(__file__).resolve().parent.parent / 'brand/11 Product lineup.webp'
+BRAND = Path(__file__).resolve().parent.parent / 'brand'
+SRC, SALT = BRAND / '11 Product lineup.webp', BRAND / '12 Product lineup with salt.webp'
 CREAM, SHADE = (246, 228, 214), (221, 185, 152)
 # rough outlines (x, y) on the lineup picture; GrabCut finds the true edge within a few pixels of them
 LINES = {
@@ -28,13 +30,22 @@ BASES = {
     'coastal-herb': [(1177.3, 751), (1194, 775.8), (1220, 782.6), (1362.5, 779.4), (1380.6, 751)],
     'sauce': [(1404, 706), (1404.6, 720), (1408, 736), (1417, 749), (1438, 758.6), (1486, 763.6), (1534, 764.8), (1599, 762.4), (1640, 757.8), (1662, 748), (1674, 734), (1679, 720), (1679.6, 706)],
 }
+# clear glass on a beige wall: traced by hand, five steps to a pixel from (1510, 395)
+LINES['salt'] = [(1510 + x / 5, 395 + y / 5) for x, y in [
+    (88, 112), (100, 94), (130, 82), (240, 70), (450, 62), (700, 59), (950, 62), (1160, 70), (1275, 82), (1306, 94), (1317, 112), (1319, 325), (1310, 335), (1284, 343),
+    (1283, 372), (1255, 384), (1256, 420), (1272, 436), (1305, 452), (1325, 476), (1332, 510), (1333, 574), (1341, 578), (1344, 1465), (1338, 1476), (1332, 1540), (1318, 1582), (1290, 1608),
+    (1220, 1626), (1080, 1640), (900, 1648), (700, 1650), (500, 1646), (330, 1636), (200, 1618), (130, 1596), (100, 1566), (87, 1520), (84, 1466), (76, 1456), (75, 578), (80, 572),
+    (80, 500), (92, 470), (120, 448), (150, 432), (154, 418), (153, 384), (122, 374), (118, 346), (94, 338), (83, 326)]]
+SCALE = {'sauce': 1.5, 'salt': 1.68}      # the salt picture is 1.12 times smaller
 K = 4
 
 def cut(im, pts, base, pad=14):
-    xs, ys = zip(*pts); box = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+    xs, ys = zip(*pts); box = tuple(round(v) for v in (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad))
     a = np.asarray(im.crop(box).resize(((box[2] - box[0]) * K, (box[3] - box[1]) * K), Image.LANCZOS))
     poly = np.zeros(a.shape[:2], np.uint8)
     cv2.fillPoly(poly, [((np.array(pts, float) - box[:2] + .5) * K).astype(int)], 255)
+    if base is None:
+        out = Image.fromarray(a).convert('RGBA'); out.putalpha(Image.fromarray(cv2.GaussianBlur(poly, (0, 0), .5 * K))); return out
     ring = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n * K + 1,) * 2)
     sure, maybe = cv2.erode(poly, ring(6)), cv2.dilate(poly, ring(5))
     m = np.where(sure > 0, cv2.GC_FGD, np.where(maybe == 0, cv2.GC_BGD, np.where(poly > 0, cv2.GC_PR_FGD, cv2.GC_PR_BGD))).astype(np.uint8)
@@ -51,9 +62,15 @@ def cut(im, pts, base, pad=14):
     out = Image.fromarray(a).convert('RGBA'); out.putalpha(Image.fromarray(f))
     return out
 
-def product(im, pid, w=880, h=1060):
-    c = cut(im, LINES[pid], BASES[pid]); c = c.crop(c.getchannel('A').getbbox())
-    s = (1.36 if pid != 'sauce' else 1.5) / K
+@cache
+def piece(pid):
+    im = Image.open(SALT if pid == 'salt' else SRC).convert('RGB')
+    c = cut(im, LINES[pid], BASES.get(pid))
+    return c.crop(c.getchannel('A').getbbox())
+
+def product(pid, w=880, h=1060):
+    c = piece(pid)
+    s = SCALE.get(pid, 1.36) / K
     c = c.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS)
     out = Image.new('RGB', (w * 2, h * 2), CREAM)
     x, y = 400 - c.width // 2, h - 66 - c.height
@@ -63,19 +80,18 @@ def product(im, pid, w=880, h=1060):
     return out
 
 def products():
-    im = Image.open(SRC).convert('RGB')
-    return {pid: product(im, pid) for pid in LINES}
+    return {pid: product(pid) for pid in LINES}
 
 def lineup(w=1800, h=900):
-    """All six in the picture's own order and sizes, on flat colour."""
-    im = Image.open(SRC).convert('RGB'); s, floor = 1.0, 700
+    """All of them in the picture's own order and sizes, on flat colour."""
+    floor = 700
     out = Image.new('RGB', (w * 2, h * 2), (191, 216, 242)); d = ImageDraw.Draw(out)
     d.rectangle((0, floor * 2, w * 2, h * 2), fill=(235, 207, 183))
     cuts = []
     for pid in LINES:
-        c = cut(im, LINES[pid], BASES[pid]); c = c.crop(c.getchannel('A').getbbox())
+        s = .86 * (1.12 if pid == 'salt' else 1); c = piece(pid)
         cuts.append(c.resize((round(c.width * s / K), round(c.height * s / K)), Image.LANCZOS))
-    gap = 28; x = (w - sum(c.width for c in cuts) - gap * 5) // 2; base = 800; at = []
+    gap = 20; x = (w - sum(c.width for c in cuts) - gap * (len(cuts) - 1)) // 2; base = 800; at = []
     for c in cuts:
         l, r, b = x * 2, (x + c.width) * 2, base * 2
         d.polygon([(l + 30, b - 12), (l + 130, b + 64), (r + 130, b + 64), (r - 8, b - 60)], fill=SHADE)

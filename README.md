@@ -11,7 +11,7 @@ Builds one HTML file per page into `dist/`. Checkout also needs the server funct
 
 ## Fill in the blanks
 
-Everything missing is `null` in `src/data.mjs` and shows on the site as a dashed `[placeholder]`: prices, ingredients, allergens, salt net weight, size chart, fabric, policies, contact, markets and stores. Replace the `null`, rebuild. Two exceptions, `[add social links]` and `[add fit notes]`, are in `src/pages.mjs`.
+Everything missing is `null` in `src/data.mjs` and shows on the site as a dashed `[placeholder]`: prices, ingredients, allergens, size chart, fabric, policies, contact, markets and stores. Replace the `null`, rebuild. Two exceptions, `[add social links]` and `[add fit notes]`, are in `src/pages.mjs`.
 
 ## Turn on checkout (Stripe, on Netlify)
 
@@ -66,6 +66,6 @@ Set `signupUrl` in `src/data.mjs` to a form endpoint that accepts a POST with `e
 - `src/` data, page templates, CSS, cart script, web images, fonts (Barlow, OFL)
 - `netlify/` the checkout function
 - `tools/images.py` crops `brand/` into `src/img/`
-- `tools/cutouts.py` cuts PIZZA, OIL, ZEST, HOT, HERB and SAUCE out of `brand/11 Product lineup.webp`
+- `tools/cutouts.py` cuts PIZZA, OIL, ZEST, HOT, HERB and SAUCE out of `brand/11 Product lineup.webp`, and SALT out of `brand/12 Product lineup with salt.webp`
 - `tools/relabel.py` sets ALL on the all-purpose label in place of the supplied DOUGH; the new label is `brand/label updates/All-purpose - ALL.svg`
 - `tools/words.py` builds the rippled words from Barlow outlines

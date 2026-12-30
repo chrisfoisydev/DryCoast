@@ -159,17 +159,17 @@ export const packs = [
     stop: { theme: 'orange', place: 'Tonopah, Arizona', text: 'Saguaros on both sides. Wave if you want. They started it.' },
   },
   {
-    id: 'salt', kind: 'salt', theme: 'yellow', name: 'Salt & Sun Citrus Sea Salt', short: 'Salt & Sun', size: null, sizeLabel: 'net weight', price: null, ingredients: null,
+    id: 'salt', kind: 'salt', theme: 'yellow', name: 'Citrus Finishing Salt', size: '3.5 oz (100 g)', price: null, ingredients: null,
     line: 'Closest thing to a beach in here.',
-    alt: 'Jar of Dry Coast Salt & Sun citrus sea salt with a copper lid and yellow label. The giant word SALT has a pier and Ferris wheel cut into it, with a citrus slice for a sun.',
+    alt: 'Glass jar of Dry Coast Citrus Finishing Salt with a copper lid and yellow label. The giant word SALT has a palm tree cut into it and a saguaro beside it, with a citrus slice for a sun.',
     uses: ['Finishing, not measuring', 'Tomatoes, before they go anywhere', 'The rim of whatever you are drinking'],
     recipe: {
       name: 'Raw tomato pizza', makes: 'Tops one pizza',
-      need: ['2 ripe tomatoes', 'Salt & Sun Citrus Sea Salt', '1 tbsp olive oil', 'Basil'],
+      need: ['2 ripe tomatoes', 'Citrus Finishing Salt', '1 tbsp olive oil', 'Basil'],
       steps: ['Slice the tomatoes thin. Salt them. Wait 10 minutes.', 'Bake a pizza with only cheese.', 'Pat the tomatoes dry and lay them on top.', 'Oil, basil, one more pinch.'],
     },
     pairs: ['desert-lemon', 'olive-oil', '110-out'],
-    stop: { place: 'Santa Monica Pier', text: 'End of the road. Here is your ocean. Bring your own towel.' },
+    stop: { place: 'Santa Monica', text: 'End of the road. One palm, one saguaro, one ocean. Bring your own towel.' },
   },
 ];
 

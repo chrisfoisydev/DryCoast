@@ -97,7 +97,7 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 
   const spots = (list, what) => `<ul class="spots">${list.map(m => `<li><h3>${esc(m.region)}</h3><p class="big">${or(m.name, `add ${what} name`)}</p><p>${or(m.where, 'add address')}</p><p>${or(m.when, 'add days and hours')}</p></li>`).join('')}</ul>`;
   const find = top('markets', 'Find us: markets and stores', 'We will be the ones in the shade.', 'red') + `
-<img class="full" src="img/lineup-900.webp" srcset="img/lineup-900.webp 900w, img/lineup-1800.webp 1800w" sizes="100vw" width="1800" height="900" alt="Six Dry Coast products in a row: a blue bag of Pizza Flour, four square bottles marked OIL, ZEST, HOT and HERB, and a jar of Pizza Tomato Sauce.">
+<img class="full" src="img/lineup-900.webp" srcset="img/lineup-900.webp 900w, img/lineup-1800.webp 1800w" sizes="100vw" width="1800" height="900" alt="Seven Dry Coast products in a row: a blue bag of Pizza Flour, four square bottles marked OIL, ZEST, HOT and HERB, a jar of Pizza Tomato Sauce and a jar of Citrus Finishing Salt.">
 <section class="cream sec"><div class="wrap split"><div><h2>Markets</h2>${spots(S.markets, 'market')}</div><div><h2>Stores</h2>${spots(S.stores, 'store')}</div></div></section>
 <section class="yellow sec"><div class="wrap split"><h2>Nowhere near you?</h2><div><p class="big">The internet has shade.</p><a class="btn main" href="${url('shop')}">Shop online</a></div></div></section>`;
 
