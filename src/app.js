@@ -1,6 +1,6 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const { items, checkout, signup } = JSON.parse($('#catalog').textContent);
+  const { items, open, signup } = JSON.parse($('#catalog').textContent);
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: cart lasts for this page */ } },
@@ -57,10 +57,8 @@
     else if ('view' in d) { const v = $('.views'); v.scrollTo({ left: v.clientWidth * d.view }); }
     else if ('motion' in d) motion(t.getAttribute('aria-pressed') !== 'true');
     else if (t.matches('.menu')) menu(t.getAttribute('aria-expanded') !== 'true');
-    else if ('checkout' in d) {
-      if (checkout) location.href = `${checkout}?items=${encodeURIComponent(cart.map(l => [l.id, l.size, l.qty].join(':')).join(','))}`;
-      else { const n = $('[data-checkout-note]'); n.textContent = 'Checkout isn’t connected yet. Nothing was charged.'; n.hidden = false; }
-    } else if (t.closest('header nav')) menu(false);
+    else if ('checkout' in d) checkout(t);
+    else if (t.closest('header nav')) menu(false);
   });
 
   document.addEventListener('submit', async e => {
@@ -80,6 +78,33 @@
   window.addEventListener('storage', e => { if (e.key === 'dc-cart') { cart = load(); draw(); } });
 
   function menu(open) { $('header nav').classList.toggle('open', open); const m = $('.menu'); m.setAttribute('aria-expanded', open); m.textContent = open ? 'Close' : 'Menu'; }
+
+  /* ---- Checkout: the server sets prices and answers with a Stripe page ---- */
+  async function checkout(btn) {
+    const tell = m => { const n = $('[data-checkout-note]'); n.textContent = m; n.hidden = false; };
+    if (!open || cart.some(l => items[l.id].price == null)) return tell('Checkout isn’t open yet. Nothing was charged.');
+    btn.disabled = true; btn.textContent = 'One second';
+    try {
+      const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart }) });
+      const { url } = await r.json();
+      if (!r.ok || !url) throw 0;
+      location.assign(url);
+    } catch { tell('Checkout didn’t answer. Nothing was charged. Try again.'); btn.disabled = false; btn.textContent = 'Check out'; }
+  }
+  window.addEventListener('pageshow', () => { const b = $('[data-checkout]'); b.disabled = false; b.textContent = 'Check out'; });
+  async function order() {
+    const out = $('[data-order]'); if (!out) return;
+    const id = new URLSearchParams(location.search).get('session_id');
+    if (!id) { out.textContent = 'No order here. Try the shop.'; return; }
+    try {
+      const r = await fetch(`/api/checkout?session_id=${encodeURIComponent(id)}`); if (!r.ok) throw 0;
+      const { status } = await r.json();
+      if (status === 'open') { out.textContent = 'This order isn’t finished. Nothing was charged.'; return; }
+      if (status === 'expired') { out.textContent = 'This checkout expired. Nothing was charged.'; return; }
+      out.textContent = status === 'paid' ? 'Paid. It’s ours to pack now.' : 'Order in. The payment is still clearing.';
+      if (store.get('dc-order') !== id) { cart = []; save(); store.set('dc-order', id); }
+    } catch { out.textContent = 'We couldn’t check this order. Don’t pay twice. Ask us first.'; }
+  }
 
   /* ---- Ripples: pause on request and off screen ---- */
   function motion(stop) { document.documentElement.classList.toggle('still', stop); const b = $('[data-motion]'); b.setAttribute('aria-pressed', stop); store.set('dc-still', stop); }
@@ -109,6 +134,7 @@
   function page() {
     filter(location.hash.slice(1).replace('shop-', ''));
     seen.disconnect(); $$('.horizon').forEach(s => seen.observe(s));
+    order();
     const v = $('.views'); if (v) v.addEventListener('scroll', () => { const i = Math.round(v.scrollLeft / v.clientWidth); $$('[data-view]').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }, { passive: true });
   }
   draw(); if (store.get('dc-still')) motion(true);

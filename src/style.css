@@ -40,6 +40,7 @@ h1,h2{color:var(--head,inherit)}
 @media(min-width:900px){.split{grid-template-columns:1fr 1fr}}
 .split>div>*+*{margin-top:20px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 28px;border:0;border-radius:0;background:var(--b);color:var(--bt);font:var(--label);font-size:24px;text-decoration:none;text-align:center}
+.btn:disabled{cursor:wait}
 .btn.dark{background:var(--black);color:var(--cream)}
 @media(hover:hover){.btn:hover{background:var(--fg);color:var(--bg)}.btn.dark:hover{background:var(--blue);color:var(--cream)}.black .btn.dark:hover{background:var(--orange);color:var(--black)}}
 .todo{display:inline-block;background:var(--cream);color:var(--black);border:2px dashed var(--black);padding:0 7px;font:500 17px/1.5 Barlow,Arial,sans-serif;overflow-wrap:anywhere}

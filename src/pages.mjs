@@ -111,6 +111,9 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 
   const lost = top('lost', 'Page not found', 'Nothing out here. Keep the windows up.', 'red') + `<section class="cream sec"><div class="wrap"><a class="btn dark" href="${url('shop')}">Back to the shop</a></div></section>`;
 
+  const order = top('order', 'Your order', '<span data-order role="status">Checking with the bank.</span>', 'blue') + `<section class="cream sec"><div class="wrap split"><h2>Now, preheat.</h2><div><p class="big">Questions about an order? Ask us.</p><a class="btn dark" href="${url('help')}">Help</a></div></div></section>`;
+  const canceled = top('canceled', 'Order canceled', 'Nothing was charged. Your cart is where you left it.', 'yellow') + `<section class="cream sec"><div class="wrap"><button class="btn dark" type="button" data-cart>Open the cart</button></div></section>`;
+
   const P = (title, desc, theme, html) => ({ title, desc, theme, html });
   return {
     home: P('Dry Coast. Preheat to Phoenix.', 'Flour, oils, sauce and salt for pizza at home, from Phoenix and Southern California. Ocean not included.', 'blue', home),
@@ -118,6 +121,8 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
     story: P('Our story | Dry Coast', 'The drive from Phoenix to the Pacific, one landmark per product.', 'blue', story),
     find: P('Find us | Dry Coast', 'Markets and stores that carry Dry Coast.', 'red', find),
     help: P('Shipping, returns and FAQ | Dry Coast', 'Shipping, returns, contact and short answers from Dry Coast.', 'black', help),
+    'order-confirmed': { ...P('Your order | Dry Coast', 'Your Dry Coast order.', 'blue', order), private: true },
+    'order-canceled': { ...P('Order canceled | Dry Coast', 'Nothing was charged.', 'yellow', canceled), private: true },
     404: P('Lost | Dry Coast', 'Page not found.', 'red', lost),
     ...Object.fromEntries(all.map(p => ['product-' + p.id, P(`${p.name} | Dry Coast`, `${p.line} ${p.name}${p.kind === 'shirts' ? ' T-shirt' : ''} by Dry Coast.`, p.theme, product(p))])),
   };
@@ -125,7 +130,7 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 
 const nav = [['shop', 'Shop'], ['story', 'Our story'], ['find', 'Find us'], ['help', 'Help']];
 export const catalog = {
-  checkout: S.checkoutUrl, signup: S.signupUrl,
+  open: !!(S.shippingRates?.length && S.shipCountries?.length), signup: S.signupUrl,
   items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
     [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, img: 'img/00-880.webp' }]]),
 };

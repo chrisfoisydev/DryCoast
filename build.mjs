@@ -18,7 +18,7 @@ const doc = (key, p, extra) => `<!DOCTYPE html>
 ${preview ? '<meta name="claude:search" content="Online store for Dry Coast pizza products: flour, olive oils, sauce, salt and T-shirts. Browse, filter, read recipes and fill a slide-in cart. Bold flat poster look in blue, yellow, red and cream, with giant words rippling on a horizon.">' : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(p.desc)}"><meta name="theme-color" content="${colors[p.theme]}">
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.desc)}">${settings.siteUrl ? `<meta property="og:image" content="${settings.siteUrl}/img/share.png">` : ''}
-<link rel="icon" href="img/icon.png">
+${p.private ? '<meta name="robots" content="noindex">' : ''}<link rel="icon" href="img/icon.png">
 <link rel="preload" href="fonts/barlow-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
 <body>${shell(url, key, p, extra)}</body></html>

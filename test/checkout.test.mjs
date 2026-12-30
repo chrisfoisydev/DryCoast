@@ -1,0 +1,47 @@
+// node --test test/*.test.mjs   Stripe is faked here; nothing leaves your machine.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkout } from '../netlify/checkout.mjs';
+
+const shop = { flour: { name: 'Flour', price: 12.1 }, tee: { name: 'Tee', price: 30, sizes: ['XS', 'S'] }, blank: { name: 'No price', price: null } };
+const s = { shippingRates: [{ name: 'Standard', price: 5 }], shipCountries: ['US'], salesTax: false };
+const run = async (items, { opt = {}, reply = { url: 'https://checkout.stripe.com/x' }, ok = true } = {}) => {
+  let sent; const fetch = async (url, init) => { sent = { url, init }; return Response.json(reply, { status: ok ? 200 : 400 }); };
+  const r = await checkout(new Request('https://shop.test/api/checkout', { method: 'POST', body: JSON.stringify({ items }) }), { key: 'sk_test_x', s, shop, fetch, ...opt });
+  return { status: r.status, body: await r.json(), sent };
+};
+
+test('prices come from the server, not the cart', async () => {
+  const { body, sent } = await run([{ id: 'flour', size: '', qty: 2, price: 0.01 }, { id: 'tee', size: 'XS', qty: 1 }]);
+  assert.equal(body.url, 'https://checkout.stripe.com/x');
+  const p = sent.init.body;
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '1210');
+  assert.equal(p.get('line_items[0][quantity]'), '2');
+  assert.equal(p.get('line_items[1][price_data][product_data][name]'), 'Tee, XS');
+  assert.equal(p.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'), '500');
+  assert.equal(p.get('shipping_address_collection[allowed_countries][0]'), 'US');
+  assert.equal(p.get('success_url'), 'https://shop.test/order-confirmed.html?session_id={CHECKOUT_SESSION_ID}');
+});
+test('bad carts never reach Stripe', async () => {
+  for (const items of [undefined, [], [null], [{ id: 'nope', qty: 1 }], [{ id: '__proto__', qty: 1 }], [{ id: 'blank', qty: 1 }], [{ id: 'flour', qty: -1 }], [{ id: 'flour', qty: 1.5 }], [{ id: 'flour', qty: 100 }], [{ id: 'tee', qty: 1 }], [{ id: 'tee', size: 'XXXL', qty: 1 }], [{ id: 'flour', size: 'S', qty: 1 }]]) {
+    const r = await run(items); assert.equal(r.status, 400); assert.equal(r.sent, undefined);
+  }
+});
+test('closed without a key, shipping rates or countries', async () => {
+  const cart = [{ id: 'flour', qty: 1 }];
+  for (const opt of [{ key: '' }, { s: { ...s, shippingRates: null } }, { s: { ...s, shipCountries: null } }]) assert.equal((await run(cart, { opt })).status, 503);
+});
+test('Stripe errors stay private', async () => {
+  const log = console.error; console.error = () => {};
+  const r = await run([{ id: 'flour', qty: 1 }], { ok: false, reply: { error: { message: 'secret detail' } } });
+  console.error = log;
+  assert.equal(r.status, 502); assert.deepEqual(r.body, { error: 'unavailable' });
+});
+test('order status', async () => {
+  const get = async (id, reply) => { const r = await checkout(new Request(`https://shop.test/api/checkout?session_id=${id}`), { key: 'k', fetch: async () => Response.json(reply) }); return [r.status, (await r.json()).status]; };
+  assert.deepEqual(await get('cs_test_a1', { status: 'complete', payment_status: 'paid', customer_details: { email: 'x' } }), [200, 'paid']);
+  assert.deepEqual(await get('cs_test_a1', { status: 'complete', payment_status: 'unpaid' }), [200, 'processing']);
+  assert.deepEqual(await get('cs_test_a1', { status: 'open', payment_status: 'unpaid' }), [200, 'open']);
+  assert.deepEqual(await get('cs_test_a1', { status: 'complete', payment_status: 'something_new' }), [200, 'processing']);
+  assert.equal((await get('../customers', {}))[0], 400);
+});

@@ -4,7 +4,10 @@
 export const settings = {
   siteUrl: null,          // 'https://…' turns on share images
   signupUrl: null,        // form endpoint from your email provider; receives a POST with "email"
-  checkoutUrl: null,      // your checkout; receives ?items=id:size:qty,… (see README)
+  // Checkout stays closed until every item in the cart has a price and both of these are set.
+  shippingRates: null,    // [{ name: 'Standard', price: 0 }], in dollars. 0 is free. Up to 5.
+  shipCountries: null,    // ['US'], two-letter country codes
+  salesTax: false,        // true once Stripe Tax is set up in your Stripe dashboard
   email: null,            // contact address
   shipping: null,         // shipping policy
   returns: null,          // returns policy
@@ -147,3 +150,10 @@ export const shirts = [
 
 export const kinds = [['all', 'All'], ['flour', 'Flour'], ['oils', 'Oils & sauce'], ['salt', 'Salt'], ['shirts', 'Shirts']];
 export const drive = ['bread', 'desert-heat', '00', 'all-purpose', 'desert-lemon', 'coastal-herb', 'olive-oil', 'salt'];
+
+// What checkout may sell, and for how much. The server reads this too, so prices never come from the browser.
+export const sellable = Object.fromEntries([
+  ...packs.map(p => [p.id, { name: p.name, price: p.price }]),
+  ...shirts.map(p => [p.id, { name: p.name + ' T-shirt', price: p.price, sizes }]),
+  [bundle.id, { name: bundle.name + ' bundle', price: settings.bundlePrice, note: bundle.items.map(i => packs.find(p => p.id === i).name).join(', ') }],
+]);
