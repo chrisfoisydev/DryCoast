@@ -8,6 +8,19 @@
 //      dry-heat, preheat, 110-out, knead-water, thin-crust
 export const soldOut = [];
 
+// THE DROP. Items here only sell between opens and closes. Everything else sells all the time.
+// Times need the offset: Phoenix is -07:00 all year. Shoppers see them in their own time zone.
+//   opens: '2027-03-05T17:00:00-07:00'   null keeps the drop closed and shows [add drop date]
+//   closes: same format                  null keeps it open until you mark things sold out
+// Next drop: change the name, items and times. Empty items ([]) turns drops off.
+export const drop = {
+  name: 'Drop 1',
+  items: ['dry-heat', 'preheat', '110-out', 'knead-water', 'thin-crust'],
+  opens: null,
+  closes: null,
+};
+export const dropState = (d = drop, now = Date.now()) => !d.opens || now < Date.parse(d.opens) ? 'soon' : d.closes && now >= Date.parse(d.closes) ? 'over' : 'live';
+
 export const settings = {
   siteUrl: null,          // 'https://…' turns on share images
   signupUrl: null,        // form endpoint from your email provider; receives a POST with "email"
@@ -161,7 +174,7 @@ export const drive = ['bread', 'desert-heat', '00', 'all-purpose', 'desert-lemon
 // What checkout may sell, and for how much. The server reads this too, so prices never come from the browser.
 export const listProducts = (out = soldOut) => Object.fromEntries([
   ...packs.map(p => [p.id, { name: p.name, price: p.price, out: out.includes(p.id) }]),
-  ...shirts.map(p => [p.id, { name: p.name + ' T-shirt', price: p.price, sizes, out: out.includes(p.id) || sizes.every(z => out.includes(`${p.id}:${z}`)), outSizes: sizes.filter(z => out.includes(p.id) || out.includes(`${p.id}:${z}`)) }]),
+  ...shirts.map(p => [p.id, { name: p.name + ' T-shirt', price: p.price, sizes, out: out.includes(p.id) || sizes.every(z => out.includes(`${p.id}:${z}`)), drop: drop.items.includes(p.id), outSizes: sizes.filter(z => out.includes(p.id) || out.includes(`${p.id}:${z}`)) }]),
   [bundle.id, { name: bundle.name + ' bundle', price: settings.bundlePrice, out: [bundle.id, ...bundle.items].some(i => out.includes(i)), note: bundle.items.map(i => packs.find(p => p.id === i).name).join(', ') }],
 ]);
 
@@ -169,3 +182,12 @@ export const sellable = listProducts();
 
 // A typo here would quietly keep selling something you don't have, so it stops the build instead.
 export const badSoldOut = (out = soldOut) => out.filter(k => { const [id, z, more] = String(k).split(':'), it = Object.hasOwn(sellable, id) && sellable[id]; return !it || more !== undefined || (z !== undefined && !it.sizes?.includes(z)); });
+
+export const badDrop = (d = drop) => {
+  const time = t => t === null || (/T\d\d:\d\d.*(Z|[+-]\d\d:\d\d)$/.test(t) && !Number.isNaN(Date.parse(t)));
+  const lost = d.items.filter(i => !shirts.some(s => s.id === i));
+  if (lost.length) return `items that are not shirts: ${lost.join(', ')}`;
+  if (!time(d.opens) || !time(d.closes)) return 'a time that is not like 2027-03-05T17:00:00-07:00';
+  if (d.closes && !(Date.parse(d.closes) > Date.parse(d.opens))) return 'a closing time that is not after the opening time';
+  return '';
+};

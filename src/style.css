@@ -106,9 +106,16 @@ header nav.open{display:grid}header nav a{font:italic 900 48px/1.2 Barlow,Arial,
 .promo{background:var(--orange)!important;--bg:var(--orange);--fg:var(--black);padding:20px 14px;gap:16px;justify-content:center;align-items:flex-start}.promo h2{font-size:clamp(40px,8vw,120px)}
 @media(min-width:900px){.promo{grid-column:span 3;padding:32px}.promo p{font-size:20px}}
 
+.gone{gap:.3em}
 .gone,.gone:hover,.promo .gone{background:none!important;color:var(--fg)!important;border:3px dashed;cursor:default}
 .meta .gone{color:var(--black)!important;line-height:1.1}
 .sizes input:disabled+span{border-style:dashed;text-decoration:line-through;text-decoration-thickness:4px;cursor:not-allowed}
+
+/* Drop: only the current state shows */
+html[data-drop=soon] [data-when]:not([data-when=soon]),html[data-drop=live] [data-when]:not([data-when=live]),html[data-drop=over] [data-when]:not([data-when=over]),
+html:not([data-drop=live]) [data-dropped] :is(.qty,.bar .btn.main){display:none!important}
+.droptag{font:var(--label);font-size:26px}[data-clock]{font-variant-numeric:tabular-nums;white-space:nowrap}
+h2 .todo{font-size:.5em;letter-spacing:0;vertical-align:middle}.info .signup{max-width:460px}
 
 /* Forms */
 .signup label{font:var(--label);font-size:24px;display:block;margin:24px 0 8px}

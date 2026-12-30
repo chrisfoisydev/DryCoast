@@ -1,5 +1,5 @@
 // Stripe Checkout, no dependencies. Standard Request in, Response out, so it can move to another host.
-import { settings, sellable } from '../src/data.mjs';
+import { settings, sellable, dropState } from '../src/data.mjs';
 
 const API = 'https://api.stripe.com/v1/checkout/sessions';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -20,7 +20,7 @@ export function readCart(items, shop = sellable) {
 }
 
 /** @returns {import('stripe').Stripe.Checkout.SessionCreateParams} */
-export function sessionParams(lines, origin, s = settings) {
+export function sessionParams(lines, origin, s = settings, short = false) {
   return {
     mode: 'payment',
     success_url: `${origin}/order-confirmed.html?session_id={CHECKOUT_SESSION_ID}`,
@@ -31,6 +31,7 @@ export function sessionParams(lines, origin, s = settings) {
     })),
     shipping_address_collection: { allowed_countries: s.shipCountries },
     shipping_options: s.shippingRates.map(r => ({ shipping_rate_data: { type: 'fixed_amount', display_name: r.name, fixed_amount: { amount: cents(r.price), currency: 'usd' } } })),
+    ...(short && { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 }), // Stripe's minimum is 30 minutes
     ...(s.salesTax && { automatic_tax: { enabled: true } }),
   };
 }
@@ -47,7 +48,7 @@ export const soldOutIn = (items, shop = sellable) => Array.isArray(items) && ite
   return it && (it.out || it.outSizes?.includes(l.size));
 });
 
-export async function checkout(request, { key, s = settings, shop = sellable, fetch = globalThis.fetch } = {}) {
+export async function checkout(request, { key, s = settings, shop = sellable, drop = dropState, fetch = globalThis.fetch } = {}) {
   const { origin, searchParams } = new URL(request.url);
   if (!key) return json({ error: 'not_configured' }, 503);
   const stripe = async (url, init) => {
@@ -67,9 +68,11 @@ export async function checkout(request, { key, s = settings, shop = sellable, fe
     if (!s.shippingRates?.length || !s.shipCountries?.length) return json({ error: 'closed' }, 503);
     const body = await request.json().catch(() => null);
     if (soldOutIn(body?.items, shop)) return json({ error: 'sold_out' }, 409);
+    const dropped = Array.isArray(body?.items) && body.items.some(l => Object.hasOwn(shop, l?.id) && shop[l.id].drop);
+    if (dropped && drop() !== 'live') return json({ error: 'drop_closed' }, 409);
     const lines = readCart(body?.items, shop);
     if (!lines) return json({ error: 'bad_cart' }, 400);
-    const o = await stripe(API, { method: 'POST', body: encode(sessionParams(lines, origin, s)) });
+    const o = await stripe(API, { method: 'POST', body: encode(sessionParams(lines, origin, s, dropped)) });
     return json({ url: o.url });
   } catch (e) {
     if (e.message !== 'stripe') console.error('checkout', e.message);

@@ -1,6 +1,6 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const { items, open, signup } = JSON.parse($('#catalog').textContent);
+  const { items, open, signup, drop } = JSON.parse($('#catalog').textContent);
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: cart lasts for this page */ } },
@@ -15,7 +15,9 @@
   const todo = t => el('span', { className: 'todo', textContent: `[${t}]` });
   const money = n => `$${n.toFixed(2)}`;
   const dlg = $('#cart');
-  const isOut = l => { const o = items[l.id].out; return o === true || (Array.isArray(o) && o.includes(l.size)); };
+  const state = () => !drop?.opens || Date.now() < drop.opens ? 'soon' : drop.closes && Date.now() >= drop.closes ? 'over' : 'live';
+  // Why a cart line can't be bought, or '' if it can. The server checks the same things.
+  const isOut = l => { const { out: o, drop: d } = items[l.id]; return o === true || (Array.isArray(o) && o.includes(l.size)) ? 'Sold out' : d && state() !== 'live' ? (state() === 'soon' ? 'Not open yet' : 'Drop over') : ''; };
 
   function draw() {
     const n = cart.reduce((a, l) => a + l.qty, 0);
@@ -27,8 +29,8 @@
       const btn = (d, t, a) => { const b = el('button', { type: 'button', textContent: t }); b.dataset.line = i; b.dataset.by = d; b.setAttribute('aria-label', `${a} ${name}`); return b; };
       const rm = btn('x', 'Remove', 'Remove'); rm.className = 'rm';
       return el('li', {}, el('img', { src: it.img, alt: '', width: 84 }),
-        el('div', {}, el('h3', { textContent: name }), el('p', {}, isOut(l) ? el('strong', { className: 'out', textContent: 'Sold out' }) : it.price == null ? todo('add price') : money(it.price * l.qty)),
-          el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), Object.assign(btn(1, '+', 'One more'), { disabled: isOut(l) })), rm)));
+        el('div', {}, el('h3', { textContent: name }), el('p', {}, isOut(l) ? el('strong', { className: 'out', textContent: isOut(l) }) : it.price == null ? todo('add price') : money(it.price * l.qty)),
+          el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), Object.assign(btn(1, '+', 'One more'), { disabled: !!isOut(l) })), rm)));
     }));
     const live = cart.filter(l => !isOut(l)), unpriced = live.some(l => items[l.id].price == null);
     $('[data-total]').replaceChildren(unpriced ? todo('add prices') : money(live.reduce((a, l) => a + items[l.id].price * l.qty, 0)));
@@ -84,13 +86,14 @@
   /* ---- Checkout: the server sets prices and answers with a Stripe page ---- */
   async function checkout(btn) {
     const tell = m => { const n = $('[data-checkout-note]'); n.textContent = m; n.hidden = false; };
-    if (cart.some(isOut)) return tell('Something sold out. Remove it, then check out.');
+    if (cart.some(isOut)) return tell('Something in here can’t be bought right now. Remove it, then check out.');
     if (!open || cart.some(l => items[l.id].price == null)) return tell('Checkout isn’t open yet. Nothing was charged.');
     btn.disabled = true; btn.textContent = 'One second';
     try {
       const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart }) });
       const { url, error } = await r.json();
       if (error === 'sold_out') { tell('Something just sold out. Reload the page to see what. Nothing was charged.'); btn.disabled = false; btn.textContent = 'Check out'; return; }
+      if (error === 'drop_closed') { tell('The drop isn’t open. Nothing was charged.'); btn.disabled = false; btn.textContent = 'Check out'; return; }
       if (!r.ok || !url) throw 0;
       location.assign(url);
     } catch { tell('Checkout didn’t answer. Nothing was charged. Try again.'); btn.disabled = false; btn.textContent = 'Check out'; }
@@ -113,6 +116,16 @@
   /* ---- Ripples: pause on request and off screen ---- */
   function motion(stop) { document.documentElement.classList.toggle('still', stop); const b = $('[data-motion]'); b.setAttribute('aria-pressed', stop); store.set('dc-still', stop); }
   const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
+
+  /* ---- Drop: countdown, and flip the page when it opens or closes ---- */
+  function tick() {
+    if (!drop) return;
+    const now = state(), html = document.documentElement;
+    if (html.dataset.drop !== now) { html.dataset.drop = now; draw(); say(now === 'live' ? 'The drop is open.' : 'The drop is over.'); }
+    const s = Math.max(0, Math.ceil(((now === 'soon' ? drop.opens : drop.closes) - Date.now()) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    const t = d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+    $$('[data-clock]').forEach(c => { if (c.textContent !== t) { c.textContent = t; c.title = new Date(now === 'soon' ? drop.opens : drop.closes).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' }); } });
+  }
 
   /* ---- Shop filter ---- */
   function filter(kind, push) {
@@ -138,9 +151,9 @@
   function page() {
     filter(location.hash.slice(1).replace('shop-', ''));
     seen.disconnect(); $$('.horizon').forEach(s => seen.observe(s));
-    order();
+    order(); tick();
     const v = $('.views'); if (v) v.addEventListener('scroll', () => { const i = Math.round(v.scrollLeft / v.clientWidth); $$('[data-view]').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }, { passive: true });
   }
-  draw(); if (store.get('dc-still')) motion(true);
+  draw(); if (drop) setInterval(tick, 1000); if (store.get('dc-still')) motion(true);
   if (routed) { window.addEventListener('hashchange', route); route(true); } else { window.addEventListener('hashchange', () => filter(location.hash.slice(1))); page(); }
 }

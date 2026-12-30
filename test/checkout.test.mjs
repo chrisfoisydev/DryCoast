@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkout } from '../netlify/checkout.mjs';
-import { badSoldOut, listProducts } from '../src/data.mjs';
+import { badDrop, badSoldOut, dropState, listProducts } from '../src/data.mjs';
 
 const shop = { flour: { name: 'Flour', price: 12.1 }, tee: { name: 'Tee', price: 30, sizes: ['XS', 'S'] }, blank: { name: 'No price', price: null } };
 const s = { shippingRates: [{ name: 'Standard', price: 5 }], shipCountries: ['US'], salesTax: false };
@@ -52,9 +52,22 @@ test('sold out items never reach Stripe', async () => {
     const r = await run([{ id: '00', size: '', qty: 1 }, { size: '', ...l, qty: 1 }], { opt: { shop } });
     assert.equal(r.status, 409); assert.equal(r.body.error, 'sold_out'); assert.equal(r.sent, undefined);
   }
-  assert.equal((await run([{ id: 'dry-heat', size: 'S', qty: 1 }], { opt: { shop } })).status, 200);
+  assert.equal((await run([{ id: 'dry-heat', size: 'S', qty: 1 }], { opt: { shop, drop: () => 'live' } })).status, 200);
 });
 test('every size out means the shirt is out; typos are caught', () => {
   assert.equal(listProducts(['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(z => `preheat:${z}`)).preheat.out, true);
   assert.deepEqual(badSoldOut(['salt', 'preheat:XS', 'pizza-night', 'slat', 'salt:M', 'preheat:XXXL']), ['slat', 'salt:M', 'preheat:XXXL']);
+});
+test('the drop opens and closes on time', () => {
+  const d = { items: [], opens: '2027-03-05T17:00:00-07:00', closes: '2027-03-08T17:00:00-07:00' }, at = t => dropState(d, Date.parse(t));
+  assert.equal(at('2027-03-05T23:59:59Z'), 'soon'); assert.equal(at('2027-03-06T00:00:00Z'), 'live'); assert.equal(at('2027-03-09T00:00:00Z'), 'over');
+  assert.equal(dropState({ ...d, opens: null }), 'soon'); assert.equal(dropState({ ...d, closes: null }, Date.parse('2030-01-01')), 'live');
+  assert.equal(badDrop(d), '');
+  for (const x of [{ opens: '2027-03-05T17:00:00' }, { opens: 'Friday' }, { closes: d.opens }, { opens: null }, { items: ['salt'] }]) assert.notEqual(badDrop({ ...d, ...x }), '');
+});
+test('drop items only sell while it is open', async () => {
+  const shop = { tee: { name: 'Tee', price: 30, sizes: ['S'], drop: true }, flour: { name: 'Flour', price: 12 } }, tee = [{ id: 'tee', size: 'S', qty: 1 }];
+  for (const st of ['soon', 'over']) { const r = await run(tee, { opt: { shop, drop: () => st } }); assert.equal(r.status, 409); assert.equal(r.body.error, 'drop_closed'); assert.equal(r.sent, undefined); }
+  const live = await run(tee, { opt: { shop, drop: () => 'live' } }); assert.equal(live.status, 200); assert.ok(live.sent.init.body.get('expires_at') > Date.now() / 1000 + 1800);
+  const flour = await run([{ id: 'flour', qty: 1 }], { opt: { shop, drop: () => 'soon' } }); assert.equal(flour.status, 200); assert.equal(flour.sent.init.body.get('expires_at'), null);
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive, sellable } from './data.mjs';
+import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive, sellable, drop } from './data.mjs';
 
 export const all = [...packs, ...shirts];
 const by = Object.fromEntries(all.map(p => [p.id, p]));
@@ -9,6 +9,12 @@ const or = (v, t) => v == null ? todo(t) : esc(v);
 const price = v => v == null ? todo('add price') : `$${v.toFixed(2)}`;
 const sizeOf = p => p.kind === 'shirts' ? sizes[0] + ' to ' + sizes.at(-1) : or(p.size, p.sizeLabel);
 const gone = () => `<p class="btn gone">Sold out</p>`;
+// Drop state is shown by CSS from <html data-drop>, which the script keeps current.
+const when = (state, tag, html, cls = '') => `<${tag} data-when="${state}"${cls && ` class="${cls}"`}>${html}</${tag}>`;
+const clock = '<span data-clock role="timer"></span>';
+const dropLine = () => when('soon', 'span', drop.opens ? `Opens in ${clock}` : todo('add drop date')) + when('live', 'span', drop.closes ? `Open. Closes in ${clock}` : 'Open now') + when('over', 'span', 'This drop is over');
+const signup = id => `<form data-signup><label for="${id}">Email</label><div class="row"><input id="${id}" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><button class="btn main">Sign up</button></div>
+  <p class="note" role="status" hidden></p></form>`;
 const word = n => readFileSync(new URL(`./words/${n}.svg`, import.meta.url), 'utf8');
 const sun = (n, x, y, w) => word(n).replace('</svg>', `<image href="img/sun-pizza.webp" x="${x}" y="${y}" width="${w}" height="${w}"/></svg>`);
 
@@ -31,7 +37,7 @@ export function pages(url) {
   <a href="${url('product-' + p.id)}" class="pic"${p.photo ? ` style="background:${p.photo}"` : ''}>${img(p)}</a>
   <div class="cap"><h${h}><a href="${url('product-' + p.id)}">${esc(p.short || p.name)}</a></h${h}></div>
   <div class="meta"><p>${sizeOf(p)}<br>${price(p.price)}</p>${sellable[p.id].out ? gone() : p.kind === 'shirts'
-    ? `<a class="btn dark" href="${url('product-' + p.id)}">Pick a size<span class="sr"> for ${esc(p.name)}</span></a>`
+    ? (sellable[p.id].drop ? [['soon', 'See it'], ['live', 'Pick a size'], ['over', 'See it']] : [['', 'Pick a size']]).map(([w, t]) => `<a class="btn dark"${w && ` data-when="${w}"`} href="${url('product-' + p.id)}">${t}<span class="sr">: ${esc(p.name)}</span></a>`).join('')
     : `<button class="btn dark" type="button" data-add="${p.id}">Add<span class="sr"> ${esc(p.name)} to cart</span></button>`}</div></li>`;
 
   const home = `
@@ -49,22 +55,20 @@ export function pages(url) {
     ${sellable[bundle.id].out ? gone() : `<button class="btn main" type="button" data-add="${bundle.id}">Add the bundle</button>`}</div>
   <div class="four">${bundle.items.map(i => img(by[i])).join('')}</div>
 </div></section>
-<section class="orange sec"><div class="wrap"><h2>Thin crust.<br>Thick skin.</h2><p class="big">Five shirts. Logo on the front. The good part is on the back.</p></div>
+<section class="orange sec"><div class="wrap">${drop.items.length ? `<h2>${esc(drop.name)}.<br>${dropLine()}</h2>` : '<h2>Thin crust.<br>Thick skin.</h2>'}<p class="big">Five shirts. Logo on the front. The good part is on the back.</p></div>
   <ul class="rail" tabindex="0" aria-label="Shirts">${shirts.map(p => card(p)).join('')}</ul></section>
 <section class="cream story"><img src="img/pizza-poster-960.webp" srcset="img/pizza-poster-960.webp 960w, img/pizza-poster-1920.webp 1920w" sizes="100vw" width="1920" height="1075" loading="lazy" decoding="async" alt="Dry Coast poster: the giant word PIZZA on a blue horizon, with a saguaro, Joshua tree, wind turbine, palm and pier cut into it, a pizza for a sun, and its reflection rippling below in yellow, orange and pink.">
   <div class="wrap split sec"><h2>Phoenix to the Pacific.</h2><div><p class="big">Phoenix has the heat. Southern California has the water. We make pizza things for the drive between.</p><a class="btn dark" href="${url('story')}">Take the drive</a></div></div></section>
 <section class="red sec signup"><div class="wrap split"><h2>Get the forecast.</h2>
-  <form data-signup><p class="big">New things, when there are new things. It will be hot either way.</p>
-  <label for="email">Email</label><div class="row"><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><button class="btn main">Sign up</button></div>
-  <p class="note" role="status" hidden></p></form></div></section>`;
+  <div><p class="big">New things, when there are new things. ${drop.items.length ? 'Drops, before they open. ' : ''}It will be hot either way.</p>${signup('email')}</div></div></section>`;
 
   const shop = top('shop', 'Shop', 'Flour, oil, sauce, salt. Shirts for the spills.', 'yellow') + `
 <section class="cream sec"><div class="wrap filters" role="group" aria-label="Filter products">${kinds.map(([k, n], i) => `<button type="button" class="tab" data-filter="${k}" aria-pressed="${!i}">${n.replace('&', '&amp;')}</button>`).join('')}</div>
 <p class="sr" role="status" data-count></p><ul class="grid" data-list>${all.map(p => card(p, 2)).join('')}<li class="card promo" data-kind="bundle"><h2>Pizza night.</h2><p>${bundle.items.map(i => esc(by[i].short || by[i].name)).join(', ')}.<br>${price(S.bundlePrice)}</p>${sellable[bundle.id].out ? gone() : `<button class="btn dark" type="button" data-add="${bundle.id}">Add the bundle</button>`}</li></ul></section>`;
 
-  const buy = p => `<form class="buy" data-buy="${p.id}">
+  const buy = p => `<form class="buy" data-buy="${p.id}"${sellable[p.id].drop ? ' data-dropped' : ''}>
   ${p.kind === 'shirts' ? `<fieldset class="sizes"><legend>Size</legend><div>${sizes.map(s => `<label><input type="radio" name="size" value="${s}"${sellable[p.id].outSizes.includes(s) ? ' disabled' : ''}><span>${s}${sellable[p.id].outSizes.includes(s) ? '<b class="sr">, sold out</b>' : ''}</span></label>`).join('')}</div><p class="note" id="size-note" role="alert" hidden>Pick a size first.</p></fieldset>` : ''}
-  <div class="bar">${sellable[p.id].out ? gone() : `<div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
+  <div class="bar">${sellable[p.id].out ? gone() : `${sellable[p.id].drop ? when('soon', 'p', drop.opens ? `Opens in ${clock}` : `${esc(drop.name)} ${todo('add drop date')}`, 'btn gone') + when('over', 'p', 'This drop is over', 'btn gone') : ''}<div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
   <button class="btn main">Add to cart</button>`}</div>${sellable[p.id].outSizes?.length && !sellable[p.id].out ? '<p class="big">Crossed out means sold out.</p>' : ''}</form>`;
 
   const product = p => {
@@ -74,7 +78,7 @@ export function pages(url) {
       <div class="thumbs" role="group" aria-label="Choose a photo">${[['back', 'Back'], ['front', 'Front'], ['art', 'The art']].map(([v, n], i) => `<button type="button" class="tab" data-view="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>`
       : img(p, '', true)}</div>
   <div class="info"><h1>${esc(p.name)}</h1><p class="big">${esc(p.line)}</p>
-  <p class="facts"><span>${shirt ? esc(p.color) : sizeOf(p)}</span><span>${price(p.price)}</span></p>${buy(p)}</div></section>
+  <p class="facts"><span>${shirt ? esc(p.color) : sizeOf(p)}</span><span>${price(p.price)}</span></p>${sellable[p.id].drop ? `<p class="droptag">${esc(drop.name)}. ${dropLine()}</p>` : ''}${buy(p)}${sellable[p.id].drop ? when('soon', 'div', `<p class="big">Want a warning first?</p>${signup('drop-email')}`, 'signup') : ''}</div></section>
 <section class="cream sec"><div class="wrap split">${shirt
       ? `<div><h2>How it fits</h2><table><caption class="sr">Size chart, in inches</caption><thead><tr><th scope="col">Size</th><th scope="col">Chest (in)</th><th scope="col">Length (in)</th></tr></thead><tbody>${sizes.map(s => `<tr><th scope="row">${s}</th><td>${or(sizeChart[s]?.chest, 'add')}</td><td>${or(sizeChart[s]?.length, 'add')}</td></tr>`).join('')}</tbody></table></div>
       <div><h2>What it’s for</h2><ul class="plain"><li>Making pizza</li><li>Eating pizza</li><li>Standing in shade</li></ul><h3>Fabric and care</h3><p>${or(p.fabric, 'add fabric and care')}</p><h3>The print</h3><p>Logo on the front. On the back, ${esc(p.art)}.</p></div>`
@@ -102,6 +106,7 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
     ['When do I add the finishing oil?', 'After the oven. That is the finishing part.'],
     ['Any allergens?', or(S.allergens, 'add allergen statement')],
     ['How do the shirts fit?', `Every shirt page has a size chart. ${todo('add fit notes')}`],
+    ...(drop.items.length ? [['What’s a drop?', 'A short window to buy the shirts. It opens. It closes. Flour is always here.']] : []),
     ['Where do you ship?', or(S.shipsTo, 'add shipping regions')],
     ['Is the ocean included?', 'No.'],
   ];
@@ -131,8 +136,9 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 
 const nav = [['shop', 'Shop'], ['story', 'Our story'], ['find', 'Find us'], ['help', 'Help']];
 export const catalog = {
+  drop: drop.items.length ? { opens: drop.opens && Date.parse(drop.opens), closes: drop.closes && Date.parse(drop.closes) } : null,
   open: !!(S.shippingRates?.length && S.shipCountries?.length), signup: S.signupUrl,
-  items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, out: sellable[p.id].out || (sellable[p.id].outSizes?.length ? sellable[p.id].outSizes : undefined), img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
+  items: Object.fromEntries([...all.map(p => [p.id, { name: p.name, price: p.price, shirt: p.kind === 'shirts' || undefined, drop: sellable[p.id].drop || undefined, out: sellable[p.id].out || (sellable[p.id].outSizes?.length ? sellable[p.id].outSizes : undefined), img: p.kind === 'shirts' ? `img/${p.id}-back-480.webp` : `img/${p.id}-880.webp` }]),
     [bundle.id, { name: bundle.name + ' bundle', price: S.bundlePrice, out: sellable[bundle.id].out || undefined, img: 'img/00-880.webp' }]]),
 };
 

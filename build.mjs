@@ -2,10 +2,11 @@
 // node build.mjs --preview  -> preview/  every page in one HTML file, routed by #hash
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pages, shell, esc } from './src/pages.mjs';
-import { settings, badSoldOut } from './src/data.mjs';
+import { settings, badSoldOut, badDrop, dropState } from './src/data.mjs';
 
 const bad = badSoldOut();
 if (bad.length) { console.error(`soldOut in src/data.mjs has entries that match nothing: ${bad.join(', ')}`); process.exit(1); }
+if (badDrop()) { console.error(`drop in src/data.mjs has ${badDrop()}`); process.exit(1); }
 
 const preview = process.argv.includes('--preview');
 const out = new URL(preview ? './preview/' : './dist/', import.meta.url);
@@ -17,7 +18,7 @@ const url = preview ? k => '#' + k : k => (k === 'home' ? 'index' : k) + '.html'
 const P = pages(url);
 const colors = { blue: '#12309A', yellow: '#FDD00A', red: '#D43714', black: '#1C1A18', 's-black': '#262422', 's-red': '#A93A22', 's-natural': '#E9DCC6', 's-blue': '#2D4588', 's-gold': '#DDAE45' };
 const doc = (key, p, extra) => `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>${esc(p.title)}</title>
+<html lang="en" data-drop="${dropState()}"><head><meta charset="utf-8"><title>${esc(p.title)}</title>
 ${preview ? '<meta name="claude:search" content="Online store for Dry Coast pizza products: flour, olive oils, sauce, salt and T-shirts. Browse, filter, read recipes and fill a slide-in cart. Bold flat poster look in blue, yellow, red and cream, with giant words rippling on a horizon.">' : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(p.desc)}"><meta name="theme-color" content="${colors[p.theme]}">
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.desc)}">${settings.siteUrl ? `<meta property="og:image" content="${settings.siteUrl}/img/share.png">` : ''}

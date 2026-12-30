@@ -30,6 +30,12 @@ The server prices every cart from `src/data.mjs`; the browser only sends item, s
 node --test test/*.test.mjs
 ```
 
+## Run a drop
+
+Edit `drop` near the top of `src/data.mjs`: name, which shirts, when it opens and closes. Push before it opens; the pages flip by themselves on time, and the server refuses early and late orders. Everything not listed sells all the time.
+
+A drop is a time window, not a count. Either print to order after it closes, or keep a close eye on Stripe and use the sold-out list below. Someone already on the payment page when it closes has up to 31 minutes to finish.
+
 ## Mark something sold out
 
 Edit `soldOut` at the top of `src/data.mjs`, then push. Netlify redeploys the site and the checkout together.
