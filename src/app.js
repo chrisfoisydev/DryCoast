@@ -30,6 +30,7 @@
       const rm = btn('x', 'Remove', 'Remove'); rm.className = 'rm';
       return el('li', {}, el('img', { src: it.img, alt: '', width: 84 }),
         el('div', {}, el('h3', { textContent: name }), el('p', {}, isOut(l) ? el('strong', { className: 'out', textContent: isOut(l) }) : it.price == null ? todo('add price') : money(it.price * l.qty)),
+          ...(it.drop && drop?.ships && !isOut(l) ? [el('p', { textContent: `Printed to order. Ships ${drop.ships}.` })] : []),
           el('div', { className: 'ctl' }, el('div', { className: 'qty' }, btn(-1, '−', 'One less'), el('span', { textContent: l.qty, style: 'min-width:32px;align-self:center;text-align:center' }), Object.assign(btn(1, '+', 'One more'), { disabled: !!isOut(l) })), rm)));
     }));
     const live = cart.filter(l => !isOut(l)), unpriced = live.some(l => items[l.id].price == null);

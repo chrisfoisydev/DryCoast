@@ -1,5 +1,5 @@
 // Stripe Checkout, no dependencies. Standard Request in, Response out, so it can move to another host.
-import { settings, sellable, dropState } from '../src/data.mjs';
+import { settings, sellable, drop as theDrop, dropState } from '../src/data.mjs';
 
 const API = 'https://api.stripe.com/v1/checkout/sessions';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -19,8 +19,11 @@ export function readCart(items, shop = sellable) {
   return lines;
 }
 
+/** { 'dry-heat XS': '2' }: shows on the payment in Stripe, and becomes one column per item when you export payments */
+export const counts = lines => { const n = {}; for (const l of lines) { const k = l.id + (l.size && ` ${l.size}`); n[k] = String(+(n[k] || 0) + l.qty); } return n; };
+
 /** @returns {import('stripe').Stripe.Checkout.SessionCreateParams} */
-export function sessionParams(lines, origin, s = settings, short = false) {
+export function sessionParams(lines, origin, s = settings, dropped = false, ships = theDrop.printToOrder && theDrop.ships) {
   return {
     mode: 'payment',
     success_url: `${origin}/order-confirmed.html?session_id={CHECKOUT_SESSION_ID}`,
@@ -31,7 +34,9 @@ export function sessionParams(lines, origin, s = settings, short = false) {
     })),
     shipping_address_collection: { allowed_countries: s.shipCountries },
     shipping_options: s.shippingRates.map(r => ({ shipping_rate_data: { type: 'fixed_amount', display_name: r.name, fixed_amount: { amount: cents(r.price), currency: 'usd' } } })),
-    ...(short && { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 }), // Stripe's minimum is 30 minutes
+    ...(dropped && ships && { custom_text: { submit: { message: `Shirts are printed after the drop closes. They ship ${ships}.` } } }),
+    payment_intent_data: { metadata: counts(lines) },
+    ...(dropped && { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 }), // Stripe's minimum is 30 minutes
     ...(s.salesTax && { automatic_tax: { enabled: true } }),
   };
 }

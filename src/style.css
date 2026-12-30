@@ -115,6 +115,7 @@ header nav.open{display:grid}header nav a{font:italic 900 48px/1.2 Barlow,Arial,
 html[data-drop=soon] [data-when]:not([data-when=soon]),html[data-drop=live] [data-when]:not([data-when=live]),html[data-drop=over] [data-when]:not([data-when=over]),
 html:not([data-drop=live]) [data-dropped] :is(.qty,.bar .btn.main){display:none!important}
 .droptag{font:var(--label);font-size:26px}[data-clock]{font-variant-numeric:tabular-nums;white-space:nowrap}
+.info .signup .btn{background:var(--yellow);color:var(--black)}.s-gold .info .signup .btn,.s-natural .info .signup .btn{background:var(--black);color:var(--cream)}
 h2 .todo{font-size:.5em;letter-spacing:0;vertical-align:middle}.info .signup{max-width:460px}
 
 /* Forms */

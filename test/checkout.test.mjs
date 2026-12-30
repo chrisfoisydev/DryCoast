@@ -1,7 +1,7 @@
 // node --test test/*.test.mjs   Stripe is faked here; nothing leaves your machine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkout } from '../netlify/checkout.mjs';
+import { checkout, counts, sessionParams } from '../netlify/checkout.mjs';
 import { badDrop, badSoldOut, dropState, listProducts } from '../src/data.mjs';
 
 const shop = { flour: { name: 'Flour', price: 12.1 }, tee: { name: 'Tee', price: 30, sizes: ['XS', 'S'] }, blank: { name: 'No price', price: null } };
@@ -62,12 +62,18 @@ test('the drop opens and closes on time', () => {
   const d = { items: [], opens: '2027-03-05T17:00:00-07:00', closes: '2027-03-08T17:00:00-07:00' }, at = t => dropState(d, Date.parse(t));
   assert.equal(at('2027-03-05T23:59:59Z'), 'soon'); assert.equal(at('2027-03-06T00:00:00Z'), 'live'); assert.equal(at('2027-03-09T00:00:00Z'), 'over');
   assert.equal(dropState({ ...d, opens: null }), 'soon'); assert.equal(dropState({ ...d, closes: null }, Date.parse('2030-01-01')), 'live');
-  assert.equal(badDrop(d), '');
-  for (const x of [{ opens: '2027-03-05T17:00:00' }, { opens: 'Friday' }, { closes: d.opens }, { opens: null }, { items: ['salt'] }]) assert.notEqual(badDrop({ ...d, ...x }), '');
+  d.ships = 'in April'; d.printToOrder = true; assert.equal(badDrop(d), '');
+  for (const x of [{ opens: '2027-03-05T17:00:00' }, { opens: 'Friday' }, { closes: d.opens }, { opens: null }, { ships: null }, { closes: null }, { items: ['salt'] }]) assert.notEqual(badDrop({ ...d, ...x }), '');
 });
 test('drop items only sell while it is open', async () => {
   const shop = { tee: { name: 'Tee', price: 30, sizes: ['S'], drop: true }, flour: { name: 'Flour', price: 12 } }, tee = [{ id: 'tee', size: 'S', qty: 1 }];
   for (const st of ['soon', 'over']) { const r = await run(tee, { opt: { shop, drop: () => st } }); assert.equal(r.status, 409); assert.equal(r.body.error, 'drop_closed'); assert.equal(r.sent, undefined); }
   const live = await run(tee, { opt: { shop, drop: () => 'live' } }); assert.equal(live.status, 200); assert.ok(live.sent.init.body.get('expires_at') > Date.now() / 1000 + 1800);
   const flour = await run([{ id: 'flour', qty: 1 }], { opt: { shop, drop: () => 'soon' } }); assert.equal(flour.status, 200); assert.equal(flour.sent.init.body.get('expires_at'), null);
+});
+test('print to order: sizes are counted and the ship date is on the payment page', () => {
+  const line = (id, size, qty) => ({ id, size, qty, name: id, amount: 100 }), lines = [line('tee', 'XS', 2), line('tee', 'S', 1), line('tee', 'XS', 1), line('flour', '', 1)];
+  assert.deepEqual(counts(lines), { 'tee XS': '3', 'tee S': '1', flour: '1' });
+  assert.match(sessionParams(lines, 'https://x.test', s, true, 'in April').custom_text.submit.message, /ship in April/);
+  assert.equal(sessionParams(lines, 'https://x.test', s, false, 'in April').custom_text, undefined);
 });

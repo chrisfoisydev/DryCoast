@@ -11,13 +11,17 @@ export const soldOut = [];
 // THE DROP. Items here only sell between opens and closes. Everything else sells all the time.
 // Times need the offset: Phoenix is -07:00 all year. Shoppers see them in their own time zone.
 //   opens: '2027-03-05T17:00:00-07:00'   null keeps the drop closed and shows [add drop date]
-//   closes: same format                  null keeps it open until you mark things sold out
+//   closes: same format                  needed for print to order; otherwise null keeps it open until you mark things sold out
+//   printToOrder: true                   take orders, close, print exactly what sold
+//   ships: 'the week of March 22'        needed for print to order. Finishes the sentence "Ships …". Leave printing time.
 // Next drop: change the name, items and times. Empty items ([]) turns drops off.
 export const drop = {
   name: 'Drop 1',
   items: ['dry-heat', 'preheat', '110-out', 'knead-water', 'thin-crust'],
   opens: null,
   closes: null,
+  printToOrder: true,
+  ships: null,
 };
 export const dropState = (d = drop, now = Date.now()) => !d.opens || now < Date.parse(d.opens) ? 'soon' : d.closes && now >= Date.parse(d.closes) ? 'over' : 'live';
 
@@ -189,5 +193,7 @@ export const badDrop = (d = drop) => {
   if (lost.length) return `items that are not shirts: ${lost.join(', ')}`;
   if (!time(d.opens) || !time(d.closes)) return 'a time that is not like 2027-03-05T17:00:00-07:00';
   if (d.closes && !(Date.parse(d.closes) > Date.parse(d.opens))) return 'a closing time that is not after the opening time';
+  if (d.opens && d.printToOrder && !d.closes) return 'printToOrder but no closing time';
+  if (d.opens && d.printToOrder && !d.ships) return 'printToOrder but no ship date (ships)';
   return '';
 };

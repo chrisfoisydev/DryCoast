@@ -34,7 +34,15 @@ node --test test/*.test.mjs
 
 Edit `drop` near the top of `src/data.mjs`: name, which shirts, when it opens and closes. Push before it opens; the pages flip by themselves on time, and the server refuses early and late orders. Everything not listed sells all the time.
 
-A drop is a time window, not a count. Either print to order after it closes, or keep a close eye on Stripe and use the sold-out list below. Someone already on the payment page when it closes has up to 31 minutes to finish.
+Print to order (`printToOrder: true`) also needs `closes` and `ships`; the build stops without them. The ship date shows on the shirt, in the cart, on Stripe's payment page and in the FAQ.
+
+When the drop closes:
+
+1. Wait 31 minutes, so anyone already paying can finish.
+2. In Stripe, export the payments from the drop dates, with metadata columns included. Each item has its own column, like `dry-heat XS`.
+3. Keep succeeded payments, take out refunded ones, and add up each column. That is your print order.
+
+For a fixed run instead, set `printToOrder: false` and use the sold-out list below. Stock is not counted.
 
 ## Mark something sold out
 
