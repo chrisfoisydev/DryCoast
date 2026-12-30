@@ -83,7 +83,7 @@ export const packs = [
   {
     id: 'all-purpose', kind: 'flour', theme: 'red', name: 'All-Purpose Flour', short: 'All-Purpose', size: '2.2 lb (1 kg)', price: null, ingredients: null,
     line: 'One bag. No excuses.',
-    alt: 'Red bag of Dry Coast All-Purpose Flour. The giant word DOUGH has Joshua trees cut into it, with a ball of mozzarella and a basil leaf for a sun.',
+    alt: 'Red bag of Dry Coast All-Purpose Flour. The giant word ALL has Joshua trees cut into it, with a ball of mozzarella and a basil leaf for a sun.',
     uses: ['Garlic knots and flatbreads', 'Weeknight pizza without a plan', 'Dusting the counter, the floor, you'],
     recipe: {
       name: 'Garlic knots', makes: '12 knots',

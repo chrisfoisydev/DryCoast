@@ -62,8 +62,9 @@ Set `signupUrl` in `src/data.mjs` to a form endpoint that accepts a POST with `e
 
 ## Layout
 
-- `brand/` supplied artwork, untouched
+- `brand/` supplied artwork, untouched, plus `label updates/`
 - `src/` data, page templates, CSS, cart script, web images, fonts (Barlow, OFL)
 - `netlify/` the checkout function
 - `tools/images.py` crops `brand/` into `src/img/`
+- `tools/relabel.py` sets ALL on the all-purpose label in place of the supplied DOUGH; the new label is `brand/label updates/All-purpose - ALL.svg`
 - `tools/words.py` builds the rippled words from Barlow outlines

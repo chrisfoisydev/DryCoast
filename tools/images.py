@@ -1,10 +1,11 @@
 """Crops the supplied artwork in brand/ into web sizes in src/img/.
-Nothing is redrawn: only cropped, resized, and (flour bags) the neighbouring
+One label change: the all-purpose flour says ALL (see relabel.py). Otherwise only cropped, resized, and (flour bags) the neighbouring
 bag masked out with the sheet's own flat background colour.
-Run: python3 tools/images.py   (needs Pillow)"""
+Run: python3 tools/images.py   (needs Pillow, fonttools, brotli, shapely)"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageDraw
+from relabel import relabel_sheet, relabel_shop, write_svg
 R = Path(__file__).resolve().parent.parent
 B, OUT = R / 'brand', R / 'src/img'
 CREAM = (0xF6, 0xE4, 0xD6)
@@ -17,7 +18,8 @@ def save(im, name, widths, **kw):
         r = im.resize((w, round(im.height * w / im.width)), L) if w != im.width else im
         JOBS.append(POOL.submit(r.save, OUT / f'{name}-{w}.webp', method=4, **kw))
 
-sheet = Image.open(B / '02 All eight products.png').convert('RGB')
+sheet = relabel_sheet(Image.open(B / '02 All eight products.png').convert('RGB'))  # DOUGH -> ALL
+write_svg()
 FL = dict(lossless=True, quality=100)
 
 # id: (body left, body right, top, bottom) on the sheet
@@ -60,7 +62,7 @@ def sun(im, cx, cy, rad, out, size):
 poster = Image.open(B / '01 Phoenix to the Pacific.png').convert('RGB')
 sun(poster, 3432, 352, 231, 'sun-pizza', 462)
 save(poster.crop((0, 0, 3840, 2150)), 'pizza-poster', (960, 1920), quality=90)
-save(Image.open(B / '04 The shop.png').convert('RGB'), 'the-shop', (900, 1800), quality=84)
+save(relabel_shop(Image.open(B / '04 The shop.png').convert('RGB'), sheet), 'the-shop', (900, 1800), quality=84)
 
 shirts = {'dry-heat': '06 Shirt - Its a dry heat', 'preheat': '07 Shirt - Preheat to Phoenix', '110-out': '08 Shirt - 110 out 900 in',
     'knead-water': '09 Shirt - Knead water', 'thin-crust': '10 Shirt - Thin crust thick skin'}
