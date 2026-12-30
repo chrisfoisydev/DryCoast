@@ -69,4 +69,5 @@ Set `signupUrl` in `src/data.mjs` to a form endpoint that accepts a POST with `e
 - `tools/cutouts.py` cuts PIZZA, OIL, ZEST, HOT, HERB and SAUCE out of `brand/11 Product lineup.webp`, SALT out of `brand/12 Product lineup with salt.webp`, BREAD and ALL out of `brand/13 Bread and all-purpose flour.webp`
 - `tools/relabel.py` draws the vector ALL label art: `brand/label updates/All-purpose - ALL.svg`
 - `tools/hero.py` draws the home page hero, wide and tall. Landmarks are traced from the supplied poster (`tools/landmarks.json`)
+- `tools/tops.py` draws the picture at the top of Shop, Our story, Find us, Help and the order, canceled and lost pages
 - `tools/words.py` builds the rippled words from Barlow outlines

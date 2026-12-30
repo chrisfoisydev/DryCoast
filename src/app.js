@@ -50,6 +50,7 @@
     if (e.target === dlg) return dlg.close();
     if (!t) return;
     const d = t.dataset;
+    if (d.jump) { const s = document.getElementById(d.jump); s.focus({ preventScroll: true }); s.scrollIntoView(); }
     if ('skip' in d) { e.preventDefault(); $('#main').focus(); $('#main').scrollIntoView(); }
     else if ('cart' in d) dlg.showModal();
     else if ('close' in d) dlg.close();

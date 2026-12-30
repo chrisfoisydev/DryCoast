@@ -91,15 +91,26 @@ def products():
     with ThreadPoolExecutor(4) as pool: list(pool.map(piece, LINES))  # the slow part
     return {pid: product(pid) for pid in LINES}
 
+def sized():
+    cuts = []
+    for pid in ORDER:
+        s = .565 * SCALE.get(pid, 1.36) / (1.5 if pid == 'sauce' else 1.5 if pid == 'salt' else 1.36); c = piece(pid)
+        cuts.append(c.resize((round(c.width * s / K), round(c.height * s / K)), Image.LANCZOS))
+    return cuts
+
+def row(gap=10):
+    """All of them side by side on nothing, bases on the bottom edge."""
+    cuts = [c.crop(c.getbbox()) for c in sized()]; h = max(c.height for c in cuts)
+    out = Image.new('RGBA', (sum(c.width for c in cuts) + gap * (len(cuts) - 1), h)); x = 0
+    for c in cuts: out.paste(c, (x, h - c.height)); x += c.width + gap
+    return out
+
 def lineup(w=1800, h=680):
     """All of them in the picture's own order and sizes, on flat colour."""
     floor = 500
     out = Image.new('RGB', (w * 2, h * 2), (191, 216, 242)); d = ImageDraw.Draw(out)
     d.rectangle((0, floor * 2, w * 2, h * 2), fill=(235, 207, 183))
-    cuts = []
-    for pid in ORDER:
-        s = .565 * SCALE.get(pid, 1.36) / (1.5 if pid == 'sauce' else 1.5 if pid == 'salt' else 1.36); c = piece(pid)
-        cuts.append(c.resize((round(c.width * s / K), round(c.height * s / K)), Image.LANCZOS))
+    cuts = sized()
     gap = 14; x = (w - sum(c.width for c in cuts) - gap * (len(cuts) - 1)) // 2; base = 580; at = []
     for c in cuts:
         l, r, b = x * 2, (x + c.width) * 2, base * 2

@@ -4,7 +4,7 @@ Run: python3 tools/images.py   (needs Pillow, opencv-python-headless)"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image
-from cutouts import lineup, products
+from cutouts import lineup, products, row
 R = Path(__file__).resolve().parent.parent
 B, OUT = R / 'brand', R / 'src/img'
 CREAM = (0xF6, 0xE4, 0xD6)
@@ -23,6 +23,7 @@ save(poster.crop((0, 0, 3840, 2150)), 'pizza-poster', (960, 1920), quality=90)
 for pid, im in products().items():
     save(im, pid, (880,), quality=88)
 save(lineup(), 'lineup', (900, 1800), quality=86)
+save(row(), 'row', (900, 1632), quality=86)
 
 shirts = {'dry-heat': '06 Shirt - Its a dry heat', 'preheat': '07 Shirt - Preheat to Phoenix', '110-out': '08 Shirt - 110 out 900 in',
     'knead-water': '09 Shirt - Knead water', 'thin-crust': '10 Shirt - Thin crust thick skin'}

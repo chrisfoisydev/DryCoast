@@ -30,7 +30,9 @@ const img = (p, view = '', eager) => {
   return `<img src="img/${p.id}-${view}-1000.webp" srcset="img/${p.id}-${view}-480.webp 480w, img/${p.id}-${view}-1000.webp 1000w" sizes="${eager !== undefined ? '(min-width:900px) 55vw, 100vw' : '(min-width:900px) 25vw, 75vw'}" width="1000" height="${view === 'art' ? 836 : 734}" alt="${esc(alt)}" ${at}>`;
 };
 
-const top = (w, h1, sub, theme) => `<section class="top ${theme}"><div class="wrap">${lemon('sun')}<h1 class="sr">${h1}</h1>${word(w)}<p class="big">${sub}</p></div></section>`;
+const LINEUP = 'All nine Dry Coast products in a row: bags of Pizza Flour, High-Protein Bread Flour and All-Purpose Flour, square bottles marked OIL, ZEST, HOT and HERB, a jar of Pizza Tomato Sauce and a jar of Citrus Finishing Salt.';
+const lineup = (alt, c = 'full', n = 'lineup', w = 1800, h = 680) => `<img class="${c}" src="img/${n}-900.webp" srcset="img/${n}-900.webp 900w, img/${n}-${w}.webp ${w}w" sizes="${c === 'full' ? '100vw' : '(min-aspect-ratio:1/1) 84vw, 200vw'}" width="${w}" height="${h}" alt="${alt}">`;
+const top = (w, h1, sub, theme, more = '') => `<section class="top t-${w} ${theme}"><h1 class="sr">${h1}</h1><div class="art">${word(w)}${w === 'shop' ? lineup(LINEUP, 'stand', 'row', 1632, 398) : ''}</div><div class="wrap"><p class="big">${sub}</p>${more}</div></section>`;
 
 export function pages(url) {
   const card = (p, h = 3) => `<li class="card ${p.theme}" data-kind="${p.kind}">
@@ -88,15 +90,15 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
 <section class="cream sec"><div class="wrap"><h2>Goes well with</h2></div><ul class="grid three">${p.pairs.map(i => card(by[i])).join('')}</ul></section>`;
   };
 
-  const story = top('pacific', 'Our story: Phoenix to the Pacific', 'It starts at 110°. It ends at the water. There is pizza the whole way.', 'blue') + `
+  const story = top('story', 'Our story: Phoenix to the Pacific', 'It starts at 110°. It ends at the water. There is pizza the whole way.', 'blue') + `
 <section class="cream sec"><div class="wrap split"><h2>One road.<br>Nine stops.</h2><p class="big">We come from Phoenix and Southern California. Drive from one to the other and you pass everything on our labels. Look for it in the letters.</p></div></section>
 <ol class="drive">${drive.map(i => by[i]).map(p => `<li class="${p.stop.theme || p.theme}"><div class="wrap">
   ${img(p)}
   <div><h2>${esc(p.stop.place)}</h2><p class="big">${esc(p.stop.text)}</p><a class="btn main" href="${url('product-' + p.id)}">${esc(p.short || p.name)}</a></div></div></li>`).join('')}</ol>`;
 
   const spots = (list, what) => `<ul class="spots">${list.map(m => `<li><h3>${esc(m.region)}</h3><p class="big">${or(m.name, `add ${what} name`)}</p><p>${or(m.where, 'add address')}</p><p>${or(m.when, 'add days and hours')}</p></li>`).join('')}</ul>`;
-  const find = top('markets', 'Find us: markets and stores', 'We will be the ones in the shade.', 'red') + `
-<img class="full" src="img/lineup-900.webp" srcset="img/lineup-900.webp 900w, img/lineup-1800.webp 1800w" sizes="100vw" width="1800" height="680" alt="All nine Dry Coast products in a row: bags of Pizza Flour, High-Protein Bread Flour and All-Purpose Flour, square bottles marked OIL, ZEST, HOT and HERB, a jar of Pizza Tomato Sauce and a jar of Citrus Finishing Salt.">
+  const find = top('find', 'Find us: markets and stores', 'We will be the ones in the shade.', 'red') + `
+${lineup(LINEUP)}
 <section class="cream sec"><div class="wrap split"><div><h2>Markets</h2>${spots(S.markets, 'market')}</div><div><h2>Stores</h2>${spots(S.stores, 'store')}</div></div></section>
 <section class="yellow sec"><div class="wrap split"><h2>Nowhere near you?</h2><div><p class="big">The internet has shade.</p><a class="btn main" href="${url('shop')}">Shop online</a></div></div></section>`;
 
@@ -110,10 +112,10 @@ ${shirt ? '' : `<section class="${p.theme === 'red' ? 'black' : p.theme} sec rec
     ['Where do you ship?', or(S.shipsTo, 'add shipping regions')],
     ['Is the ocean included?', 'No.'],
   ];
-  const help = top('help', 'Help: shipping, returns, contact and FAQ', 'Short answers. It’s too hot for long ones.', 'black') + `
-<section class="cream sec"><div class="wrap split"><div><h2>Shipping</h2><p>${or(S.shipping, 'add shipping policy: cost, speed, regions')}</p></div><div><h2>Returns</h2><p>${or(S.returns, 'add returns policy: time limit, condition, who pays')}</p></div></div></section>
-<section class="blue sec"><div class="wrap split"><h2>Say something.</h2><div><p class="big">Orders, wholesale, dough problems.</p><p class="big">${S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : todo('add contact email')}</p></div></div></section>
-<section class="yellow sec"><div class="wrap"><h2>Fair questions.</h2><div class="faq">${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
+  const help = top('help', 'Help: shipping, returns, contact and FAQ', 'Short answers. It’s too hot for long ones.', 'black', `<ul class="jump">${[['shipping', 'Shipping'], ['returns', 'Returns'], ['contact', 'Contact'], ['faq', 'Questions']].map(([i, n]) => `<li><button class="btn main" type="button" data-jump="${i}">${n}</button></li>`).join('')}</ul>`) + `
+<section class="cream sec"><div class="wrap split"><div id="shipping" tabindex="-1"><h2>Shipping</h2><p>${or(S.shipping, 'add shipping policy: cost, speed, regions')}</p></div><div id="returns" tabindex="-1"><h2>Returns</h2><p>${or(S.returns, 'add returns policy: time limit, condition, who pays')}</p></div></div></section>
+<section class="blue sec" id="contact" tabindex="-1"><div class="wrap split"><h2>Say something.</h2><div><p class="big">Orders, wholesale, dough problems.</p><p class="big">${S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : todo('add contact email')}</p></div></div></section>
+<section class="yellow sec" id="faq" tabindex="-1"><div class="wrap"><h2>Fair questions.</h2><div class="faq">${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
 
   const lost = top('lost', 'Page not found', 'Nothing out here. Keep the windows up.', 'red') + `<section class="cream sec"><div class="wrap"><a class="btn dark" href="${url('shop')}">Back to the shop</a></div></section>`;
 

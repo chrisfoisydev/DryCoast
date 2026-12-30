@@ -91,6 +91,5 @@ def svg(name, W, lines, horizon, depth, pad=6):
 
 if __name__ == '__main__':
     (R / 'src/words').mkdir(exist_ok=True)
-    for name, text, h, dep in [('shop', 'SHOP', 360, 170), ('pacific', 'PACIFIC', 270, 130), ('markets', 'MARKETS', 270, 130),
-                               ('help', 'HELP', 380, 170), ('order', 'ORDER', 330, 160), ('canceled', 'CANCELED', 240, 120), ('ocean', 'OCEAN', 330, 200), ('lost', 'LOST', 380, 170)]:
+    for name, text, h, dep in [('ocean', 'OCEAN', 330, 200)]:
         svg(name, 1000, [('cond', text, 14, h + 6, 972, h)], h + 6, dep)
