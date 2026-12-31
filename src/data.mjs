@@ -48,6 +48,22 @@ export const settings = {
   ],
 };
 
+// LANDING VIDEOS. Same moment, two places. Each slot shows a marked placeholder until its clip exists.
+// Add a clip:  python3 tools/film.py phx-dough ~/Downloads/IMG_1234.mov 2 6     (start at 2 s, keep 6 s)
+// The two hero clips fill the sky behind the headline and only show once both exist.
+export const heroFilms = [
+  { id: 'phx-hero', alt: 'Phoenix' },
+  { id: 'sc-hero', alt: 'Southern California' },
+];
+export const films = [
+  { id: 'phx-dough', place: 'Phoenix', line: 'Dough, before the heat.', product: 'pizza-flour', art: 'saguaro', color: 'red', shot: 'dough on a patio table, early' },
+  { id: 'sc-dough', place: 'SoCal', line: 'Dough, after the swim.', product: 'bread', art: 'palm', color: 'blue', shot: 'dough, sandy feet, wet hair' },
+  { id: 'phx-pour', place: 'Phoenix', line: 'Chile oil. In August.', product: 'desert-heat', art: 'turbine', color: 'orange', shot: 'chile oil pour, desert yard' },
+  { id: 'sc-pour', place: 'SoCal', line: 'Lemon oil. In a hoodie.', product: 'desert-lemon', art: 'pier', color: 'yellow', shot: 'lemon oil pour, ocean behind' },
+  { id: 'phx-eat', place: 'Phoenix', line: 'Eat in the shade.', product: 'sauce', art: 'joshua', color: 'black', shot: 'friends, pizza, patio shade' },
+  { id: 'sc-eat', place: 'SoCal', line: 'Eat on the tailgate.', product: 'salt', art: 'palm', color: 'red', shot: 'friends, slices, truck, beach' },
+];
+
 export const bundle = {
   id: 'pizza-night', name: 'Pizza night', items: ['pizza-flour', 'sauce', 'olive-oil', 'desert-heat', 'salt'],
 };

@@ -1,6 +1,6 @@
 // node build.mjs            -> dist/     one HTML file per page (deploy this)
 // node build.mjs --preview  -> preview/  every page in one HTML file, routed by #hash
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pages, shell, esc } from './src/pages.mjs';
 import { settings, badSoldOut, badDrop, dropState } from './src/data.mjs';
 
@@ -12,6 +12,8 @@ const preview = process.argv.includes('--preview');
 const out = new URL(preview ? './preview/' : './dist/', import.meta.url);
 mkdirSync(out, { recursive: true });
 for (const d of ['img', 'fonts']) cpSync(new URL(`./src/${d}/`, import.meta.url), new URL(`${d}/`, out), { recursive: true });
+rmSync(new URL('film/', out), { recursive: true, force: true });
+if (existsSync(new URL('./src/film/', import.meta.url))) cpSync(new URL('./src/film/', import.meta.url), new URL('film/', out), { recursive: true });
 for (const f of ['style.css', 'app.js']) cpSync(new URL(`./src/${f}`, import.meta.url), new URL(f, out));
 
 const url = preview ? k => '#' + k : k => (k === 'home' ? 'index' : k) + '.html';

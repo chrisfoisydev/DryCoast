@@ -71,3 +71,16 @@ Set `signupUrl` in `src/data.mjs` to a form endpoint that accepts a POST with `e
 - `tools/hero.py` draws the home page hero, wide and tall. Landmarks are traced from the supplied poster (`tools/landmarks.json`)
 - `tools/tops.py` draws the picture at the top of Shop, Our story, Find us, Help and the order, canceled and lost pages
 - `tools/words.py` builds the rippled words from Barlow outlines
+
+## Landing videos
+The landing page has eight video slots, listed in `films` and `heroFilms` in `src/data.mjs`. An empty slot shows a marked placeholder. The two hero clips fill the sky behind the headline once both exist; until then the illustrated hero shows.
+
+```bash
+python3 tools/film.py phx-dough ~/Downloads/IMG_1234.mov 2 6
+```
+
+That takes six seconds starting at second 2, removes the sound and location data, shrinks it, and saves the clip and a still to `src/film/`. Then run the build.
+
+Filming: phones are fine. Hold each shot 8 to 10 seconds, one action per shot, daylight. Keep the action in the upper middle, because a landmark stands at the bottom of each tile. Shoot tiles upright and the two hero clips sideways. Electric ovens only, no flames, no seagulls. Get a yes from anyone whose face shows.
+
+- `tools/stickers.py` draws the landmarks on the video tiles

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive, sellable, drop } from './data.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { settings as S, bundle, packs, shirts, sizes, sizeChart, kinds, drive, sellable, drop, films, heroFilms } from './data.mjs';
 
 export const all = [...packs, ...shirts];
 const by = Object.fromEntries(all.map(p => [p.id, p]));
@@ -22,6 +22,11 @@ const word = n => readFileSync(new URL(`./words/${n}.svg`, import.meta.url), 'ut
 const wedge = i => { const a = (i * 40 - 90 + 4) * Math.PI / 180, b = a + 32 * Math.PI / 180, m = (a + b) / 2, P = (r, t) => (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); return `M${P(6, m)}L${P(37, a)}A37 37 0 0 1 ${P(37, b)}Z`; };
 const lemon = c => `<svg class="lemon ${c}" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="49" fill="#FB6A1E"/><circle cx="50" cy="50" r="44" fill="#F6E4D6"/><path fill="#FDD00A" stroke="#FDD00A" stroke-width="2" stroke-linejoin="round" d="${[...Array(9).keys()].map(wedge).join('')}"/></svg>`;
 
+// Landing videos: a clip shows up here as soon as tools/film.py has made it
+const shot = id => ['mp4', 'webp'].every(x => existsSync(new URL(`./film/${id}.${x}`, import.meta.url)));
+const clip = (id, alt) => `<video data-film muted loop playsinline preload="none" poster="film/${id}.webp" src="film/${id}.mp4" aria-label="${esc(alt)}"></video>`;
+const filmed = heroFilms.every(f => shot(f.id));
+
 const img = (p, view = '', eager) => {
   const at = eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
   if (p.kind !== 'shirts') return `<img src="img/${p.id}-880.webp" width="880" height="1060" alt="${esc(p.alt)}" ${at}>`;
@@ -43,11 +48,13 @@ export function pages(url) {
     : `<button class="btn dark" type="button" data-add="${p.id}">Add<span class="sr"> ${esc(p.name)} to cart</span></button>`}</div></li>`;
 
   const home = `
-<section class="hero blue"><div class="wrap">
+<section class="hero blue${filmed ? ' filmed' : ''}"><div class="wrap">
   <h1 class="sr">Preheat to Phoenix.</h1>
-  <div class="poster" role="img" aria-label="Phoenix meets the Pacific: a saguaro and a red Camelback Mountain on the left, a palm tree in front of a giant pizza sun on the right, and the headline between them, all reflected in rippling water.">${word('hero-tall')}${word('hero-mid')}${word('hero-wide')}</div>
+  <div class="poster">${filmed ? `<div class="sky">${heroFilms.map(f => clip(f.id, f.alt)).join('')}</div>` : ''}<div role="img" aria-label="Phoenix meets the Pacific: a saguaro and a red Camelback Mountain on the left, a palm tree in front of a giant pizza sun on the right, and the headline between them, all reflected in rippling water.">${word('hero-tall')}${word('hero-mid')}${word('hero-wide')}</div></div>
   <div class="cta"><p class="big">Flour, oil, sauce and salt for pizza at home. Ocean not included.</p><a class="btn main" href="${url('shop')}">Shop</a></div>
 </div></section>
+<section class="cream reel"><div class="wrap"><h2>Same pizza.<br>Two forecasts.</h2><button class="btn dark" type="button" data-motion aria-pressed="false">Stop the motion</button></div>
+  <ul class="films">${films.map(f => `<li class="film ${f.color}">${shot(f.id) ? clip(f.id, `${f.place}: ${f.shot}`) : todo(`add video: ${f.shot}`)}${word('s-' + f.art)}<div class="say"><p class="place">${f.place}</p><h3>${esc(f.line)}</h3><a class="btn main" href="${url('product-' + f.product)}">${esc(by[f.product].short || by[f.product].name)}</a></div></li>`).join('')}</ul></section>
 <section class="cream sec"><div class="wrap"><h2>Nine things.<br>All for pizza.</h2></div>
   <ul class="grid nine">${packs.map(p => card(p)).join('')}</ul></section>
 <section class="yellow sec bundle"><div class="wrap split">
@@ -151,7 +158,7 @@ export const shell = (url, key, page, extra = '') => `<a class="skip" href="#mai
 <button class="hbtn" type="button" data-cart aria-haspopup="dialog">Cart <span class="count" data-n>0</span></button></header>
 <main id="main" tabindex="-1">${page.html}</main>
 <footer class="blue"><div class="wrap"><p class="sr">Ocean not included.</p><div class="sea">${lemon('sun')}${word('ocean')}<p class="big" aria-hidden="true">Not included.</p></div>
-<div class="foot"><nav aria-label="Footer">${nav.map(([k, n]) => `<a href="${url(k)}">${n}</a>`).join('')}</nav><p>Phoenix to the Pacific.<br>${todo('add social links')}</p><button class="btn main" type="button" data-motion aria-pressed="false">Stop the ripples</button></div></div></footer>
+<div class="foot"><nav aria-label="Footer">${nav.map(([k, n]) => `<a href="${url(k)}">${n}</a>`).join('')}</nav><p>Phoenix to the Pacific.<br>${todo('add social links')}</p><button class="btn main" type="button" data-motion aria-pressed="false">Stop the motion</button></div></div></footer>
 <dialog id="cart" aria-labelledby="cart-h"><div class="cart-in"><div class="cart-top"><h2 id="cart-h">Cart</h2><button class="hbtn" type="button" data-close>Close</button></div>
 <ul class="lines" data-lines></ul><div class="empty" data-empty><p class="big">Empty. Like the desert.</p><a class="btn dark" href="${url('shop')}" data-close>Shop</a></div>
 <div class="cart-end" data-end><p class="split-note" data-split hidden>Two boxes. Shirts ship when they’re printed. Everything else ships right away. You pay shipping once.</p><p class="total"><span>Subtotal</span><span data-total></span></p><button class="btn dark" type="button" data-checkout>Check out</button><p class="note" role="status" data-checkout-note hidden></p></div></div></dialog>

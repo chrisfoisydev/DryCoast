@@ -116,9 +116,13 @@
     } catch { out.textContent = 'We couldn’t check this order. Don’t pay twice. Ask us first.'; }
   }
 
-  /* ---- Ripples: pause on request and off screen ---- */
-  function motion(stop) { document.documentElement.classList.toggle('still', stop); const b = $('[data-motion]'); b.setAttribute('aria-pressed', stop); store.set('dc-still', stop); }
-  const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
+  /* ---- Ripples and videos: pause on request and off screen ---- */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), still = () => calm.matches || document.documentElement.classList.contains('still');
+  const roll = v => !still() && v.dataset.on ? v.play().catch(() => {}) : v.pause();
+  function motion(stop) { document.documentElement.classList.toggle('still', stop); store.set('dc-still', stop); press(); $$('[data-film]').forEach(roll); }
+  const press = () => $$('[data-motion]').forEach(b => b.setAttribute('aria-pressed', document.documentElement.classList.contains('still')));
+  calm.addEventListener('change', () => $$('[data-film]').forEach(roll));
+  const seen = new IntersectionObserver(es => es.forEach(({ target: t, isIntersecting: on }) => { t.classList.toggle('off', !on); if ('film' in t.dataset) { t.dataset.on = on ? 1 : ''; roll(t); } }));
 
   /* ---- Drop: countdown, and flip the page when it opens or closes ---- */
   function tick() {
@@ -153,7 +157,7 @@
   }
   function page() {
     filter(location.hash.slice(1).replace('shop-', ''));
-    seen.disconnect(); $$('.horizon').forEach(s => seen.observe(s));
+    seen.disconnect(); $$('.horizon,.sticker,[data-film]').forEach(s => { if (s.tagName === 'VIDEO') s.muted = true; seen.observe(s); }); press();
     order(); tick();
     const v = $('.views'); if (v) v.addEventListener('scroll', () => { const i = Math.round(v.scrollLeft / v.clientWidth); $$('[data-view]').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }, { passive: true });
   }

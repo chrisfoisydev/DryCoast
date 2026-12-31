@@ -25,9 +25,9 @@ CAMEL = [(-3, 0), (-3, .05), (-2.2, .12), (-1.7, .08), (-1.2, .10), (-.9, .16), 
 def pizza(cx, cy, r):
     k = r / 232
     c = lambda x, y, q, f: f'<circle cx="{x}" cy="{y}" r="{q}" fill="{f}"/>'
-    return (f'<g transform="translate({cx - 252 * k:.1f} {cy - 252 * k:.1f}) scale({k:.4f})">' + c(252, 252, 232, '#E0964A') + c(252, 252, 194, '#D43714') + c(252, 252, 177, '#FDD00A')
+    return (f'<g class="turn slow" style="transform-origin:{cx:.1f}px {cy:.1f}px"><g transform="translate({cx - 252 * k:.1f} {cy - 252 * k:.1f}) scale({k:.4f})">' + c(252, 252, 232, '#E0964A') + c(252, 252, 194, '#D43714') + c(252, 252, 177, '#FDD00A')
         + ''.join(c(x, y, 37, '#D43714') for x, y in [(192, 159), (321.5, 158), (141, 279.5), (237.5, 267), (352, 287), (261.5, 365.5)])
-        + '<path d="M286 57L217.5 446M437.5 184.5L67 319M101.5 125L403 379" stroke="#C97A2E" stroke-width="10" stroke-linecap="round"/></g>')
+        + '<path d="M286 57L217.5 446M437.5 184.5L67 319M101.5 125L403 379" stroke="#C97A2E" stroke-width="10" stroke-linecap="round"/></g></g>')
 
 def scene(name, W, base, depth, lines, marks, sun, camel, pad=8):
     """marks: (landmark, x, foot y, height, hide below y). Landmarks are cream, and page blue where they cross the sun."""
